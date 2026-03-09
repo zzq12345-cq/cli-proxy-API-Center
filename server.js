@@ -46,33 +46,267 @@ function saveSettings(settings) {
 }
 
 // 获取CLI-Proxy配置（动态）
-function getCliProxyConfig() {
-  const settings = loadSettings();
-  if (!settings) return null;
+const DEFAULT_CLI_PROXY_INSTANCES = [
+  {
+    id: 'local',
+    name: '本地 CPA',
+    baseUrl: 'http://localhost:8317',
+    apiKey: '',
+    configPath: '',
+    enabled: true,
+  },
+  {
+    id: 'server',
+    name: '服务器 CPA',
+    baseUrl: '',
+    apiKey: '',
+    configPath: '',
+    enabled: false,
+  },
+];
+
+function normalizeBaseUrl(value) {
+  return String(value || '').trim().replace(/\/+$/, '');
+}
+
+function normalizeCliProxyInstance(raw = {}, fallback = {}) {
   return {
-    baseUrl: settings.cliProxyUrl || 'http://localhost:8317',
-    apiKey: settings.cliProxyKey || 'cli-proxy-admin',
-    configPath: settings.cliProxyConfigPath || ''
+    id: String(raw.id || fallback.id || '').trim() || `instance-${Date.now()}`,
+    name: String(raw.name || fallback.name || '').trim() || '未命名 CPA',
+    baseUrl: normalizeBaseUrl(raw.baseUrl ?? raw.cliProxyUrl ?? fallback.baseUrl ?? ''),
+    apiKey: String(raw.apiKey ?? raw.cliProxyKey ?? fallback.apiKey ?? '').trim(),
+    configPath: String(raw.configPath ?? raw.cliProxyConfigPath ?? fallback.configPath ?? '').trim(),
+    enabled: raw.enabled !== undefined
+      ? parseBoolean(raw.enabled, fallback.enabled ?? true)
+      : (fallback.enabled ?? true),
   };
+}
+
+function getCliProxyInstances(settings = loadSettings()) {
+  if (!settings) return [];
+
+  const incomingList = Array.isArray(settings.cliProxies) ? settings.cliProxies : [];
+  const incomingMap = new Map(
+    incomingList.map((item, index) => [
+      item.id || DEFAULT_CLI_PROXY_INSTANCES[index]?.id || `instance-${index + 1}`,
+      item,
+    ])
+  );
+
+  return DEFAULT_CLI_PROXY_INSTANCES.map((defaultItem, index) => {
+    const legacySource = index === 0 && (settings.cliProxyUrl || settings.cliProxyKey || settings.cliProxyConfigPath)
+      ? {
+          id: defaultItem.id,
+          name: defaultItem.name,
+          baseUrl: settings.cliProxyUrl,
+          apiKey: settings.cliProxyKey,
+          configPath: settings.cliProxyConfigPath,
+          enabled: true,
+        }
+      : null;
+
+    return normalizeCliProxyInstance(
+      incomingMap.get(defaultItem.id) || legacySource || {},
+      defaultItem
+    );
+  });
+}
+
+function getEnabledCliProxyConfigs(settings = loadSettings()) {
+  return getCliProxyInstances(settings).filter((instance) => (
+    instance.enabled && instance.baseUrl && instance.apiKey
+  ));
+}
+
+function getCliProxyConfig() {
+  return getEnabledCliProxyConfigs()[0] || null;
+}
+
+function getCliProxyManagementBase(instanceConfig) {
+  return `${normalizeBaseUrl(instanceConfig?.baseUrl)}/v0/management`;
+}
+
+function getCliProxyHeaders(instanceConfig) {
+  return {
+    Authorization: `Bearer ${instanceConfig?.apiKey || ''}`,
+  };
+}
+
+function serializeCliProxyForClient(instance) {
+  return {
+    id: instance.id,
+    name: instance.name,
+    baseUrl: instance.baseUrl,
+    configPath: instance.configPath,
+    enabled: instance.enabled,
+    hasApiKey: Boolean(instance.apiKey),
+  };
+}
+
+function buildSettingsResponse(settings = loadSettings()) {
+  const cliProxies = getCliProxyInstances(settings);
+  const activeInstances = cliProxies.filter((instance) => instance.enabled && instance.baseUrl && instance.apiKey);
+  const primaryInstance = activeInstances[0] || cliProxies.find((instance) => instance.baseUrl) || cliProxies[0];
+  const syncSettings = normalizeSyncSettings(settings || {});
+
+  return {
+    configured: activeInstances.length > 0,
+    cliProxyUrl: primaryInstance?.baseUrl || '',
+    cliProxyConfigPath: primaryInstance?.configPath || settings?.cliProxyConfigPath || '',
+    openCodeConfigPath: settings?.openCodeConfigPath || '',
+    syncInterval: syncSettings.syncInterval,
+    realtimeSync: syncSettings.realtimeSync,
+    realtimeIntervalSeconds: syncSettings.realtimeIntervalSeconds,
+    cliProxies: cliProxies.map(serializeCliProxyForClient),
+  };
+}
+
+function buildCliProxySettingsFromRequest(body = {}, existingSettings = {}) {
+  const currentInstances = getCliProxyInstances(existingSettings);
+  const currentInstanceMap = new Map(currentInstances.map((instance) => [instance.id, instance]));
+
+  let incomingList = Array.isArray(body.cliProxies) && body.cliProxies.length > 0
+    ? body.cliProxies
+    : null;
+
+  if (!incomingList) {
+    incomingList = [
+      {
+        id: 'local',
+        name: currentInstanceMap.get('local')?.name || DEFAULT_CLI_PROXY_INSTANCES[0].name,
+        baseUrl: body.cliProxyUrl !== undefined
+          ? body.cliProxyUrl
+          : currentInstanceMap.get('local')?.baseUrl,
+        apiKey: body.cliProxyKey !== undefined
+          ? body.cliProxyKey
+          : currentInstanceMap.get('local')?.apiKey,
+        configPath: body.cliProxyConfigPath !== undefined
+          ? body.cliProxyConfigPath
+          : currentInstanceMap.get('local')?.configPath,
+        enabled: true,
+      },
+      currentInstanceMap.get('server') || DEFAULT_CLI_PROXY_INSTANCES[1],
+    ];
+  }
+
+  const mergedInstances = getCliProxyInstances({
+    ...existingSettings,
+    cliProxies: incomingList,
+    cliProxyUrl: '',
+    cliProxyKey: '',
+    cliProxyConfigPath: '',
+  }).map((instance) => {
+    const current = currentInstanceMap.get(instance.id);
+    return {
+      ...instance,
+      apiKey: instance.apiKey || current?.apiKey || '',
+    };
+  });
+
+  const primaryInstance = mergedInstances.find((instance) => instance.enabled && instance.baseUrl && instance.apiKey)
+    || mergedInstances[0]
+    || null;
+
+  return {
+    cliProxies: mergedInstances,
+    cliProxyUrl: primaryInstance?.baseUrl || '',
+    cliProxyKey: primaryInstance?.apiKey || '',
+    cliProxyConfigPath: primaryInstance?.configPath || existingSettings.cliProxyConfigPath || '',
+  };
+}
+
+function validateCliProxySettings(cliProxies = []) {
+  const enabledInstances = cliProxies.filter((instance) => instance.enabled);
+  if (enabledInstances.length === 0) {
+    return '至少启用一个 CPA 实例';
+  }
+
+  const invalidInstance = enabledInstances.find((instance) => !instance.baseUrl || !instance.apiKey);
+  if (invalidInstance) {
+    return `${invalidInstance.name} 的地址和管理密码不能为空`;
+  }
+
+  return null;
 }
 
 // CLI-Proxy API 配置（动态）
 let CLI_PROXY_API = '';
 let CLI_PROXY_KEY = '';
 
+const DEFAULT_SYNC_INTERVAL_MINUTES = 5;
+const DEFAULT_REALTIME_INTERVAL_SECONDS = 5;
+const MIN_REALTIME_INTERVAL_SECONDS = 2;
+const MAX_REALTIME_INTERVAL_SECONDS = 60;
+const MIN_SYNC_GAP_MS_NORMAL = 10000;
+const MIN_SYNC_GAP_MS_REALTIME = 1500;
+
+let usageSyncInFlight = null;
+let lastUsageSyncAt = 0;
+let usageSchedulerTimer = null;
+
 function updateCliProxyVars() {
   const config = getCliProxyConfig();
   if (config) {
-    CLI_PROXY_API = `${config.baseUrl}/v0/management`;
+    CLI_PROXY_API = getCliProxyManagementBase(config);
     CLI_PROXY_KEY = config.apiKey;
+  } else {
+    CLI_PROXY_API = '';
+    CLI_PROXY_KEY = '';
   }
 }
 updateCliProxyVars();
+function parsePositiveNumber(value, fallback) {
+  const num = Number(value);
+  return Number.isFinite(num) && num > 0 ? num : fallback;
+}
+
+function parseBoolean(value, fallback = false) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (['1', 'true', 'yes', 'on'].includes(normalized)) return true;
+    if (['0', 'false', 'no', 'off'].includes(normalized)) return false;
+  }
+  return fallback;
+}
+
+function normalizeSyncSettings(raw = {}) {
+  const syncInterval = parsePositiveNumber(raw.syncInterval, DEFAULT_SYNC_INTERVAL_MINUTES);
+  const realtimeSync = parseBoolean(raw.realtimeSync, false);
+  const realtimeIntervalSeconds = Math.max(
+    MIN_REALTIME_INTERVAL_SECONDS,
+    Math.min(
+      MAX_REALTIME_INTERVAL_SECONDS,
+      parsePositiveNumber(raw.realtimeIntervalSeconds, DEFAULT_REALTIME_INTERVAL_SECONDS)
+    )
+  );
+  return { syncInterval, realtimeSync, realtimeIntervalSeconds };
+}
+
+function getCurrentSyncSettings() {
+  return normalizeSyncSettings(loadSettings() || {});
+}
+
 // 动态获取同步间隔
 function getSyncInterval() {
-  const settings = loadSettings();
-  const minutes = settings?.syncInterval || 5;
-  return minutes * 60 * 1000;
+  const syncSettings = getCurrentSyncSettings();
+  if (syncSettings.realtimeSync) {
+    return syncSettings.realtimeIntervalSeconds * 1000;
+  }
+  return syncSettings.syncInterval * 60 * 1000;
+}
+
+function getSyncModeLabel() {
+  const syncSettings = getCurrentSyncSettings();
+  if (syncSettings.realtimeSync) {
+    return `实时模式 (${syncSettings.realtimeIntervalSeconds}秒)`;
+  }
+  return `普通模式 (${syncSettings.syncInterval}分钟)`;
+}
+
+function getMinSyncGapMs() {
+  const syncSettings = getCurrentSyncSettings();
+  return syncSettings.realtimeSync ? MIN_SYNC_GAP_MS_REALTIME : MIN_SYNC_GAP_MS_NORMAL;
 }
 
 app.use(cors());
@@ -115,38 +349,79 @@ if (!fs.existsSync(DATA_DIR)) {
 app.get('/api/settings', (req, res) => {
   const settings = loadSettings();
   if (!settings) {
-    return res.json({ configured: false });
+    return res.json({ configured: false, cliProxies: [] });
   }
-  res.json({ 
-    configured: true,
-    cliProxyUrl: settings.cliProxyUrl,
-    cliProxyConfigPath: settings.cliProxyConfigPath,
-    openCodeConfigPath: settings.openCodeConfigPath || '',
-    syncInterval: settings.syncInterval || 5
-  });
+
+  res.json(buildSettingsResponse(settings));
 });
 
 app.post('/api/settings', (req, res) => {
-  const { cliProxyUrl, cliProxyKey, cliProxyConfigPath, syncInterval } = req.body;
-  if (!cliProxyUrl || !cliProxyKey) {
-    return res.status(400).json({ error: 'CLI-Proxy 地址和密码不能为空' });
+  const currentSettings = loadSettings() || {};
+  const cliProxySettings = buildCliProxySettingsFromRequest(req.body, currentSettings);
+  const validationError = validateCliProxySettings(cliProxySettings.cliProxies);
+
+  if (validationError) {
+    return res.status(400).json({ error: validationError });
   }
-  
-  const settings = loadSettings() || {};
-  settings.cliProxyUrl = cliProxyUrl;
-  settings.cliProxyKey = cliProxyKey;
-  settings.cliProxyConfigPath = cliProxyConfigPath || '';
+
+  const settings = {
+    ...currentSettings,
+    ...cliProxySettings,
+  };
+
   if (req.body.openCodeConfigPath !== undefined) {
     settings.openCodeConfigPath = req.body.openCodeConfigPath;
   }
-  if (syncInterval !== undefined) {
-    settings.syncInterval = syncInterval;
-  }
-  
+
+  const mergedSyncSettings = normalizeSyncSettings({
+    syncInterval: req.body.syncInterval !== undefined ? req.body.syncInterval : settings.syncInterval,
+    realtimeSync: req.body.realtimeSync !== undefined ? req.body.realtimeSync : settings.realtimeSync,
+    realtimeIntervalSeconds: req.body.realtimeIntervalSeconds !== undefined
+      ? req.body.realtimeIntervalSeconds
+      : settings.realtimeIntervalSeconds,
+  });
+
+  settings.syncInterval = mergedSyncSettings.syncInterval;
+  settings.realtimeSync = mergedSyncSettings.realtimeSync;
+  settings.realtimeIntervalSeconds = mergedSyncSettings.realtimeIntervalSeconds;
+  settings.cliProxies = cliProxySettings.cliProxies;
+
   saveSettings(settings);
   updateCliProxyVars();
-  
-  res.json({ success: true });
+  resetUsageExportScheduler({ reason: 'settings-save' });
+
+  res.json({
+    success: true,
+    cliProxies: settings.cliProxies.map(serializeCliProxyForClient),
+  });
+});
+app.patch('/api/settings/sync', (req, res) => {
+  const settings = loadSettings();
+  if (!settings) {
+    return res.status(400).json({ error: '请先完成基础设置' });
+  }
+
+  const mergedSyncSettings = normalizeSyncSettings({
+    syncInterval: req.body.syncInterval !== undefined ? req.body.syncInterval : settings.syncInterval,
+    realtimeSync: req.body.realtimeSync !== undefined ? req.body.realtimeSync : settings.realtimeSync,
+    realtimeIntervalSeconds: req.body.realtimeIntervalSeconds !== undefined
+      ? req.body.realtimeIntervalSeconds
+      : settings.realtimeIntervalSeconds
+  });
+
+  settings.syncInterval = mergedSyncSettings.syncInterval;
+  settings.realtimeSync = mergedSyncSettings.realtimeSync;
+  settings.realtimeIntervalSeconds = mergedSyncSettings.realtimeIntervalSeconds;
+
+  saveSettings(settings);
+  resetUsageExportScheduler({ reason: 'sync-settings-update' });
+
+  res.json({
+    success: true,
+    syncInterval: settings.syncInterval,
+    realtimeSync: settings.realtimeSync,
+    realtimeIntervalSeconds: settings.realtimeIntervalSeconds
+  });
 });
 
 function getTodayDate() {
@@ -188,23 +463,30 @@ function saveManagedSites(sites) {
 }
 
 // 从API构建 source -> provider 映射（仅API Key）
-async function buildSourceProviderMap() {
+function buildInstanceCacheKey(instanceId, rawKey) {
+  return rawKey ? `${instanceId}:${rawKey}` : '';
+}
+
+async function buildSourceProviderMap(instanceConfig = getCliProxyConfig()) {
   const map = {};
+  if (!instanceConfig?.baseUrl || !instanceConfig?.apiKey) return map;
+
   try {
-    const response = await fetch(`${CLI_PROXY_API}/openai-compatibility`, {
-      headers: { 'Authorization': `Bearer ${CLI_PROXY_KEY}` }
+    const response = await fetch(`${getCliProxyManagementBase(instanceConfig)}/openai-compatibility`, {
+      headers: getCliProxyHeaders(instanceConfig),
     });
     if (!response.ok) {
-      console.error('Failed to fetch openai-compatibility:', response.status);
+      console.error(`Failed to fetch openai-compatibility for ${instanceConfig.name}:`, response.status);
       return map;
     }
+
     const data = await response.json();
     const sites = data['openai-compatibility'] || data.items || data.data || data || [];
-    
-    (Array.isArray(sites) ? sites : []).forEach(site => {
+
+    (Array.isArray(sites) ? sites : []).forEach((site) => {
       const providerName = site.name;
       if (site['api-key-entries']) {
-        site['api-key-entries'].forEach(entry => {
+        site['api-key-entries'].forEach((entry) => {
           if (entry['api-key']) {
             map[entry['api-key']] = { provider: providerName, channel: 'api-key' };
           }
@@ -212,146 +494,150 @@ async function buildSourceProviderMap() {
       }
     });
   } catch (e) {
-    console.error('Error building source-provider map:', e);
+    console.error(`Error building source-provider map for ${instanceConfig.name}:`, e);
   }
+
   return map;
 }
 
-// 从 cli-proxy 管理 API 获取 auth_index 到渠道的映射
-async function fetchAuthIndexMap() {
+async function fetchAuthIndexMap(instanceConfig = getCliProxyConfig()) {
+  if (!instanceConfig?.baseUrl || !instanceConfig?.apiKey) return {};
+
   try {
-    const response = await fetch(`${CLI_PROXY_API}/auth-files`, {
-      headers: { 'Authorization': `Bearer ${CLI_PROXY_KEY}` }
+    const response = await fetch(`${getCliProxyManagementBase(instanceConfig)}/auth-files`, {
+      headers: getCliProxyHeaders(instanceConfig),
     });
-    
+
     if (!response.ok) {
-      console.error('Failed to fetch auth-files:', response.status);
+      console.error(`Failed to fetch auth-files for ${instanceConfig.name}:`, response.status);
       return {};
     }
-    
+
     const data = await response.json();
     const files = data.files || data || [];
     const map = {};
-    
-    files.forEach(file => {
+
+    files.forEach((file) => {
       if (file.auth_index) {
         map[file.auth_index] = {
           email: file.email || file.account,
           type: file.type || file.provider,
           name: file.name || file.id,
-          label: file.label
+          label: file.label,
         };
       }
     });
-    
+
     return map;
   } catch (e) {
-    console.error('Error fetching auth-files:', e);
+    console.error(`Error fetching auth-files for ${instanceConfig.name}:`, e);
     return {};
   }
 }
 
-// 批量更新缓存：处理usage数据中的所有source和auth_index
-async function updateKeyProviderCacheFromUsage(usage) {
-  if (!usage?.apis) return;
-  
+async function updateKeyProviderCacheFromUsage(usage, instanceConfig = getCliProxyConfig()) {
+  if (!usage?.apis || !instanceConfig?.id) return;
+
   const cache = usageDb.getKeyProviderCache();
-  const configMap = await buildSourceProviderMap();
-  const authIndexMap = await fetchAuthIndexMap();
+  const configMap = await buildSourceProviderMap(instanceConfig);
+  const authIndexMap = await fetchAuthIndexMap(instanceConfig);
   let updated = false;
-  
-  Object.values(usage.apis).forEach(api => {
+
+  Object.values(usage.apis).forEach((api) => {
     if (api.models) {
-      Object.values(api.models).forEach(modelData => {
+      Object.values(api.models).forEach((modelData) => {
         if (modelData.details) {
-          modelData.details.forEach(detail => {
+          modelData.details.forEach((detail) => {
             const source = detail.source;
             const authIndex = detail.auth_index;
-            if (!source) return;
-            
-            const cacheKey = authIndex || source;
-            
-            // 如果缓存中已有完整信息，跳过
+            const rawCacheKey = authIndex || source;
+            if (!rawCacheKey) return;
+
+            const cacheKey = buildInstanceCacheKey(instanceConfig.id, rawCacheKey);
             if (cache[cacheKey] && cache[cacheKey].provider && cache[cacheKey].channel) {
               return;
             }
-            
-            // 优先从 auth-files API 获取精确的渠道信息
+
             if (authIndex && authIndexMap[authIndex]) {
               const authInfo = authIndexMap[authIndex];
               usageDb.upsertKeyProvider(cacheKey, {
                 provider: authInfo.type ? authInfo.type.toUpperCase() : 'UNKNOWN',
                 channel: authInfo.type || 'unknown',
                 email: authInfo.email,
-                source: source
+                source: source,
               });
               updated = true;
               return;
             }
-            
-            // 检查是否是API Key（从config映射）
-            if (configMap[source]) {
+
+            if (source && configMap[source]) {
               usageDb.upsertKeyProvider(cacheKey, {
                 ...configMap[source],
-                source: source
+                source,
               });
               updated = true;
-              return;
             }
           });
         }
       });
     }
   });
-  
+
   if (updated) {
-    console.log('[Cache] Key-Provider 缓存已更新');
+    console.log(`[Cache] ${instanceConfig.name} 的 Key-Provider 缓存已更新`);
   }
 }
 
-async function exportUsageFromCliProxy() {
+async function exportUsageFromCliProxy(instanceConfig = getCliProxyConfig()) {
+  if (!instanceConfig?.baseUrl || !instanceConfig?.apiKey) {
+    return null;
+  }
+
   try {
-    const response = await fetch(`${CLI_PROXY_API}/usage/export`, {
-      headers: { 'Authorization': `Bearer ${CLI_PROXY_KEY}` }
+    const response = await fetch(`${getCliProxyManagementBase(instanceConfig)}/usage/export`, {
+      headers: getCliProxyHeaders(instanceConfig),
     });
-    
+
     if (!response.ok) {
-      console.error('Failed to export usage:', response.status);
+      console.error(`Failed to export usage for ${instanceConfig.name}:`, response.status);
       return null;
     }
-    
-    const data = await response.json();
-    return data;
+
+    return await response.json();
   } catch (e) {
-    console.error('Error exporting usage from cli-proxy:', e);
+    console.error(`Error exporting usage from cli-proxy for ${instanceConfig.name}:`, e);
     return null;
   }
 }
 
 // 从 CLI-Proxy 数据中提取记录并转换为数据库格式
-function extractUsageRecords(usage) {
+function extractUsageRecords(usage, instanceConfig = {}) {
   const records = [];
   if (!usage?.apis) return records;
-  
+
+  const instanceId = instanceConfig.id || 'default';
+  const instanceName = instanceConfig.name || '默认实例';
+  const instanceBaseUrl = instanceConfig.baseUrl || '';
+
   Object.entries(usage.apis).forEach(([apiPath, apiData]) => {
     if (apiData.models) {
       Object.entries(apiData.models).forEach(([model, modelData]) => {
         if (modelData.details) {
-          modelData.details.forEach((detail, idx) => {
-            // 提取 token 数据（CLI-Proxy 的结构是 detail.tokens.xxx）
+          modelData.details.forEach((detail) => {
             const tokens = detail.tokens || {};
             const inputTokens = tokens.input_tokens || 0;
             const outputTokens = tokens.output_tokens || 0;
             const totalTokens = tokens.total_tokens || (inputTokens + outputTokens);
-            
-            // 生成唯一ID：使用 api_path + model + auth_index/source + 时间戳 + tokens
             const timestamp = detail.timestamp || '';
-            const requestId = `${apiPath}:${model}:${detail.auth_index || detail.source || 'unknown'}:${timestamp}:${inputTokens}:${outputTokens}`;
-            
+            const requestId = `${instanceId}:${apiPath}:${model}:${detail.auth_index || detail.source || 'unknown'}:${timestamp}:${inputTokens}:${outputTokens}`;
+
             records.push({
               request_id: requestId,
+              instance_id: instanceId,
+              instance_name: instanceName,
+              instance_base_url: instanceBaseUrl,
               api_path: apiPath,
-              model: model,
+              model,
               source: detail.source,
               auth_index: detail.auth_index,
               input_tokens: inputTokens,
@@ -359,61 +645,146 @@ function extractUsageRecords(usage) {
               total_tokens: totalTokens,
               cached_tokens: tokens.cached_tokens || 0,
               reasoning_tokens: tokens.reasoning_tokens || 0,
-              success: !detail.failed,  // CLI-Proxy 用 failed 字段
-              request_time: timestamp || null
+              success: !detail.failed,
+              request_time: timestamp || null,
             });
           });
         }
       });
     }
   });
-  
+
   return records;
 }
 
-async function autoExportUsage() {
-  console.log('[Usage] 开始自动同步使用记录...');
-  const exportData = await exportUsageFromCliProxy();
-  
-  if (exportData && exportData.usage) {
-    // 提取记录并增量插入数据库
-    const records = extractUsageRecords(exportData.usage);
-    
-    if (records.length > 0) {
-      const inserted = usageDb.insertUsageBatch(records);
-      console.log(`[Usage] 插入 ${inserted} 条新记录（总共 ${records.length} 条）`);
-    }
-    
-    // 更新同步状态
-    usageDb.updateSyncState(new Date().toISOString(), exportData.exported_at);
-    
-    // 更新 key-provider 缓存
-    await updateKeyProviderCacheFromUsage(exportData.usage);
+async function autoExportUsage({ force = false, trigger = 'scheduler' } = {}) {
+  const now = Date.now();
+  if (!force && now - lastUsageSyncAt < getMinSyncGapMs()) {
+    return { success: false, skipped: true, reason: 'throttled' };
+  }
 
-    // 通知前端有新数据（无需手动刷新）
-    broadcastUsageUpdate({ inserted: records.length });
-    
-    console.log('[Usage] 同步完成');
+  if (usageSyncInFlight) {
+    return usageSyncInFlight;
+  }
+
+  usageSyncInFlight = (async () => {
+    try {
+      const instances = getEnabledCliProxyConfigs();
+      if (instances.length === 0) {
+        console.log('[Usage] 未配置可用的 CPA 实例，跳过同步');
+        return { success: false, inserted: 0, total: 0, reason: 'not-configured', instances: [] };
+      }
+
+      console.log(`[Usage] 开始同步使用记录（触发源: ${trigger}，实例数: ${instances.length}）`);
+
+      const syncResults = [];
+      let totalInserted = 0;
+      let totalRecords = 0;
+      let latestExportAt = null;
+
+      for (const instance of instances) {
+        const exportData = await exportUsageFromCliProxy(instance);
+        if (!exportData) {
+          syncResults.push({
+            id: instance.id,
+            name: instance.name,
+            success: false,
+            inserted: 0,
+            total: 0,
+            reason: 'fetch-failed',
+          });
+          continue;
+        }
+
+        const records = extractUsageRecords(exportData.usage || {}, instance);
+        let inserted = 0;
+        if (records.length > 0) {
+          inserted = usageDb.insertUsageBatch(records);
+          console.log(`[Usage] ${instance.name} 插入 ${inserted} 条新记录（总共 ${records.length} 条）`);
+        }
+
+        await updateKeyProviderCacheFromUsage(exportData.usage, instance);
+
+        if (exportData.exported_at && (!latestExportAt || exportData.exported_at > latestExportAt)) {
+          latestExportAt = exportData.exported_at;
+        }
+
+        syncResults.push({
+          id: instance.id,
+          name: instance.name,
+          success: true,
+          inserted,
+          total: records.length,
+        });
+        totalInserted += inserted;
+        totalRecords += records.length;
+      }
+
+      const successCount = syncResults.filter((item) => item.success).length;
+      if (successCount > 0) {
+        usageDb.updateSyncState(new Date().toISOString(), latestExportAt);
+        broadcastUsageUpdate({
+          inserted: totalInserted,
+          total: totalRecords,
+          trigger,
+          instances: syncResults.map(({ id, name, success, inserted, total }) => ({
+            id,
+            name,
+            success,
+            inserted,
+            total,
+          })),
+        });
+      }
+
+      console.log(`[Usage] 同步完成（触发源: ${trigger}），成功 ${successCount}/${instances.length}`);
+      return {
+        success: successCount > 0,
+        inserted: totalInserted,
+        total: totalRecords,
+        instances: syncResults,
+      };
+    } catch (e) {
+      console.error(`[Usage] 同步失败（触发源: ${trigger}）`, e);
+      return { success: false, inserted: 0, total: 0, error: e.message };
+    }
+  })();
+
+  try {
+    return await usageSyncInFlight;
+  } finally {
+    lastUsageSyncAt = Date.now();
+    usageSyncInFlight = null;
   }
 }
-
 // 启动定时同步
 function startUsageExportScheduler() {
   // 启动时立即同步一次
-  autoExportUsage();
-  
-  // 使用递归 setTimeout 支持动态间隔
-  function scheduleNext() {
-    const interval = getSyncInterval();
-    setTimeout(() => {
-      autoExportUsage();
-      scheduleNext();
-    }, interval);
-  }
-  scheduleNext();
-  
+  autoExportUsage({ force: true, trigger: 'startup' });
+
+  scheduleNextUsageSync();
+
   const interval = getSyncInterval();
-  console.log(`[Usage] 定时同步已启动，间隔: ${interval / 1000}秒`);
+  console.log(`[Usage] 定时同步已启动，模式: ${getSyncModeLabel()}，间隔: ${Math.round(interval / 1000)}秒`);
+}
+
+function scheduleNextUsageSync() {
+  const interval = getSyncInterval();
+  usageSchedulerTimer = setTimeout(async () => {
+    usageSchedulerTimer = null;
+    await autoExportUsage({ trigger: 'scheduler' });
+    scheduleNextUsageSync();
+  }, interval);
+}
+
+function resetUsageExportScheduler({ reason = 'settings-update' } = {}) {
+  if (usageSchedulerTimer) {
+    clearTimeout(usageSchedulerTimer);
+    usageSchedulerTimer = null;
+  }
+  scheduleNextUsageSync();
+  const interval = getSyncInterval();
+  console.log(`[Usage] 定时同步已重置（${reason}），模式: ${getSyncModeLabel()}，间隔: ${Math.round(interval / 1000)}秒`);
 }
 
 async function loadConfigSites() {
@@ -458,12 +829,12 @@ app.get('/api/config-sites', async (req, res) => {
   res.json(result);
 });
 
-app.post('/api/sites', (req, res) => {
+app.post('/api/sites', async (req, res) => {
   const { name, directUrl } = req.body;
   if (!name) {
     return res.status(400).json({ error: '站点名称不能为空' });
   }
-  const configSites = loadConfigSites();
+  const configSites = await loadConfigSites();
   const configSite = configSites.find(s => s.name === name);
   if (!configSite) {
     return res.status(400).json({ error: '站点不在配置文件中' });
@@ -691,19 +1062,79 @@ app.delete('/api/pricing/:model', (req, res) => {
 });
 
 // 使用记录 API
-app.get('/api/usage', (req, res) => {
+function buildUsageInstanceOptions() {
+  const configuredInstances = getCliProxyInstances();
+  const recordedInstances = usageDb.getRecordedInstances();
+  const recordedMap = new Map(recordedInstances.map((item) => [item.instanceId, item]));
+
+  const mergedInstances = configuredInstances.map((instance) => {
+    const recorded = recordedMap.get(instance.id);
+    if (recorded) {
+      recordedMap.delete(instance.id);
+    }
+
+    return {
+      id: instance.id,
+      name: instance.name,
+      baseUrl: instance.baseUrl,
+      enabled: instance.enabled,
+      totalRequests: recorded?.totalRequests || 0,
+      totalTokens: recorded?.totalTokens || 0,
+      lastUsed: recorded?.lastUsed || null,
+    };
+  });
+
+  recordedMap.forEach((recorded, instanceId) => {
+    mergedInstances.push({
+      id: instanceId,
+      name: recorded.instanceName || instanceId,
+      baseUrl: recorded.instanceBaseUrl || '',
+      enabled: false,
+      totalRequests: recorded.totalRequests || 0,
+      totalTokens: recorded.totalTokens || 0,
+      lastUsed: recorded.lastUsed || null,
+    });
+  });
+
+  const visibleInstances = mergedInstances.filter((instance) => instance.enabled || instance.totalRequests > 0);
+  const totalRequests = visibleInstances.reduce((sum, instance) => sum + (instance.totalRequests || 0), 0);
+  const totalTokens = visibleInstances.reduce((sum, instance) => sum + (instance.totalTokens || 0), 0);
+
+  return [
+    {
+      id: 'all',
+      name: '全部实例',
+      enabled: true,
+      totalRequests,
+      totalTokens,
+    },
+    ...visibleInstances,
+  ];
+}
+
+app.get('/api/usage', async (req, res) => {
+  if (req.query.sync === '1') {
+    await autoExportUsage({ trigger: 'usage-api' });
+  }
+
+  const instances = buildUsageInstanceOptions();
+  const validInstanceIds = new Set(instances.map((item) => item.id));
+  const requestedInstance = typeof req.query.instance === 'string' ? req.query.instance.trim() : 'all';
+  const selectedInstance = validInstanceIds.has(requestedInstance) ? requestedInstance : 'all';
   const syncState = usageDb.getSyncState();
-  const usage = usageDb.getUsageStats();
+  const usage = usageDb.getUsageStats(selectedInstance);
   const keyProviderCache = usageDb.getKeyProviderCache();
   const modelPricing = usageDb.getModelPricing();
+
   res.json({
     lastExport: syncState?.last_sync,
-    usage: usage,
-    keyProviderCache: keyProviderCache,
-    modelPricing: modelPricing
+    usage,
+    keyProviderCache,
+    modelPricing,
+    instances,
+    selectedInstance,
   });
 });
-
 app.get('/api/usage/history', (req, res) => {
   const syncState = usageDb.getSyncState();
   // 数据库模式下不再保存历史快照，返回空数组
@@ -711,17 +1142,23 @@ app.get('/api/usage/history', (req, res) => {
 });
 
 app.post('/api/usage/export-now', async (req, res) => {
-  await autoExportUsage();
+  const result = await autoExportUsage({ force: true, trigger: 'manual' });
+  const instances = buildUsageInstanceOptions();
+  const validInstanceIds = new Set(instances.map((item) => item.id));
+  const requestedInstance = typeof req.query.instance === 'string' ? req.query.instance.trim() : 'all';
+  const selectedInstance = validInstanceIds.has(requestedInstance) ? requestedInstance : 'all';
   const syncState = usageDb.getSyncState();
-  const usage = usageDb.getUsageStats();
-  broadcastUsageUpdate({ manual: true });
-  res.json({ 
-    success: true, 
+  const usage = usageDb.getUsageStats(selectedInstance);
+
+  broadcastUsageUpdate({ manual: true, instances: result.instances || [] });
+  res.json({
+    success: result.success,
     lastExport: syncState?.last_sync,
-    usage: usage
+    usage,
+    instances,
+    selectedInstance,
   });
 });
-
 // OpenAI 兼容提供商管理 API（代理到 CLI-Proxy）
 app.get('/api/openai-providers', async (req, res) => {
   try {

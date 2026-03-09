@@ -1,0 +1,12 @@
+node_modules/
+dist/
+
+# 本地运行数据（自动生成）
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# 本地环境配置（包含密钥）
+data/settings.json
+data/*.log
+data/*.backup-*

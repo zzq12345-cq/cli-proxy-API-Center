@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import App from './App.jsx'
@@ -8,6 +8,17 @@ import SetupPage from './pages/SetupPage.jsx'
 import CodexPage from './pages/CodexPage.jsx'
 import OpenCodePage from './pages/OpenCodePage.jsx'
 import './index.css'
+
+function mapSettingsResponse(data) {
+  return {
+    cliProxyUrl: data.cliProxyUrl,
+    cliProxies: Array.isArray(data.cliProxies) ? data.cliProxies : [],
+    syncInterval: Number(data.syncInterval) || 5,
+    realtimeSync: !!data.realtimeSync,
+    realtimeIntervalSeconds: Number(data.realtimeIntervalSeconds) || 5,
+    openCodeConfigPath: data.openCodeConfigPath || '',
+  }
+}
 
 function Root() {
   const [configured, setConfigured] = useState(null)
@@ -20,11 +31,7 @@ function Root() {
       .then(data => {
         setConfigured(data.configured)
         if (data.configured) {
-          setCurrentSettings({
-            cliProxyUrl: data.cliProxyUrl,
-            syncInterval: data.syncInterval,
-            openCodeConfigPath: data.openCodeConfigPath || ''
-          })
+          setCurrentSettings(mapSettingsResponse(data))
         }
       })
       .catch(() => setConfigured(false))
@@ -40,21 +47,16 @@ function Root() {
 
   if (!configured || showSetup) {
     return (
-      <SetupPage 
+      <SetupPage
         initialSettings={currentSettings}
         onComplete={() => {
           setConfigured(true)
           setShowSetup(false)
-          // 重新获取设置
           fetch('/api/settings')
             .then(res => res.json())
             .then(data => {
               if (data.configured) {
-                setCurrentSettings({
-                  cliProxyUrl: data.cliProxyUrl,
-                  syncInterval: data.syncInterval,
-                  openCodeConfigPath: data.openCodeConfigPath || ''
-                })
+                setCurrentSettings(mapSettingsResponse(data))
               }
             })
         }}
@@ -77,7 +79,7 @@ function Root() {
           </Routes>
         </div>
         <footer className="py-4 text-center">
-          <button 
+          <button
             onClick={() => setShowSetup(true)}
             className="text-xs text-[#acacac] hover:text-[#6e6e80] transition-colors"
           >

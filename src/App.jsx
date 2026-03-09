@@ -24,22 +24,62 @@ function App({ openCodeEnabled }) {
   const [openaiProviders, setOpenaiProviders] = useState([])
   const [editingProvider, setEditingProvider] = useState(null)
   const [providerForm, setProviderForm] = useState({ name: '', baseUrl: '', apiKeys: '', models: '' })
+  const [syncSettings, setSyncSettings] = useState({
+    syncInterval: 5,
+    realtimeSync: false,
+    realtimeIntervalSeconds: 5
+  })
+  const [syncSaving, setSyncSaving] = useState(false)
+  const [syncError, setSyncError] = useState('')
+  const [instanceOptions, setInstanceOptions] = useState([{ id: 'all', name: '全部实例', enabled: true }])
+  const [selectedInstance, setSelectedInstance] = useState('all')
 
   const MODEL_COLORS = [
     '#0d0d0d', '#10a37f', '#ef4444', '#3b82f6', '#f59e0b', 
     '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#f97316'
   ]
   const REQUESTS_PER_PAGE = 50
+  const MINUTE_SYNC_INTERVALS = [
+    { label: '1 分钟', value: 1 },
+    { label: '3 分钟', value: 3 },
+    { label: '5 分钟', value: 5 },
+    { label: '10 分钟', value: 10 },
+    { label: '30 分钟', value: 30 }
+  ]
+  const REALTIME_SYNC_INTERVALS = [
+    { label: '2 秒', value: 2 },
+    { label: '5 秒', value: 5 },
+    { label: '10 秒', value: 10 },
+    { label: '20 秒', value: 20 },
+    { label: '30 秒', value: 30 }
+  ]
 
-  const fetchUsage = async () => {
+  const buildUsageUrl = (instanceId = selectedInstance) => {
+    const params = new URLSearchParams({ sync: '1' })
+    if (instanceId && instanceId !== 'all') {
+      params.set('instance', instanceId)
+    }
+    return `/api/usage?${params.toString()}`
+  }
+
+  const fetchUsage = async (instanceId = selectedInstance) => {
     try {
-      const res = await fetch('/api/usage')
+      const res = await fetch(buildUsageUrl(instanceId))
       if (res.ok) {
         const data = await res.json()
-        setUsage(data.usage)
+        setUsage(data.usage || null)
         setLastExport(data.lastExport)
         setKeyProviderCache(data.keyProviderCache || {})
         setModelPricing(data.modelPricing || {})
+        setInstanceOptions(Array.isArray(data.instances) && data.instances.length > 0
+          ? data.instances
+          : [{ id: 'all', name: '全部实例', enabled: true }]
+        )
+
+        const responseInstanceId = data.selectedInstance || 'all'
+        if (responseInstanceId !== instanceId) {
+          setSelectedInstance(responseInstanceId)
+        }
       }
     } catch (e) {
       console.error('获取使用记录失败:', e)
@@ -48,11 +88,34 @@ function App({ openCodeEnabled }) {
     }
   }
 
+  const fetchSyncSettings = async () => {
+    try {
+      const res = await fetch('/api/settings')
+      if (!res.ok) return
+      const data = await res.json()
+      if (!data.configured) return
+      setSyncSettings({
+        syncInterval: Number(data.syncInterval) || 5,
+        realtimeSync: !!data.realtimeSync,
+        realtimeIntervalSeconds: Number(data.realtimeIntervalSeconds) || 5
+      })
+    } catch (e) {
+      console.error('获取同步设置失败:', e)
+    }
+  }
+
   useEffect(() => {
-    fetchUsage()
-    const timer = setInterval(fetchUsage, 30000)
-    return () => clearInterval(timer)
+    fetchSyncSettings()
   }, [])
+
+  useEffect(() => {
+    setLoading(true)
+    fetchUsage(selectedInstance)
+    const timer = setInterval(() => {
+      fetchUsage(selectedInstance)
+    }, 30000)
+    return () => clearInterval(timer)
+  }, [selectedInstance])
 
   useEffect(() => {
     const es = new EventSource('/api/usage/stream')
@@ -60,7 +123,7 @@ function App({ openCodeEnabled }) {
       try {
         const data = JSON.parse(event.data)
         if (data?.type === 'usage-updated') {
-          fetchUsage()
+          fetchUsage(selectedInstance)
         }
       } catch (e) {
         console.warn('SSE 消息解析失败:', e)
@@ -72,8 +135,38 @@ function App({ openCodeEnabled }) {
     return () => {
       es.close()
     }
-  }, [])
+  }, [selectedInstance])
 
+  const handleUpdateSyncSettings = async (patch) => {
+    if (syncSaving) return
+    const nextSettings = { ...syncSettings, ...patch }
+
+    setSyncSettings(nextSettings)
+    setSyncError('')
+    setSyncSaving(true)
+
+    try {
+      const res = await fetch('/api/settings/sync', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextSettings)
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || '同步设置保存失败')
+      }
+      setSyncSettings({
+        syncInterval: Number(data.syncInterval) || 5,
+        realtimeSync: !!data.realtimeSync,
+        realtimeIntervalSeconds: Number(data.realtimeIntervalSeconds) || 5
+      })
+    } catch (e) {
+      setSyncError(e.message || '同步设置保存失败')
+      fetchSyncSettings()
+    } finally {
+      setSyncSaving(false)
+    }
+  }
   const formatNumber = (num) => {
     if (!num) return '0'
     return num.toLocaleString()
@@ -274,19 +367,25 @@ function App({ openCodeEnabled }) {
             modelData.details.forEach(detail => {
               requests.push({
                 model: modelName,
-                source: detail.source || '-',
-                authIndex: detail.auth_index || '-',
+                source: detail.source || '',
+                authIndex: detail.auth_index || '',
                 timestamp: detail.timestamp,
                 tokens: detail.tokens || {},
                 failed: detail.failed,
-                apiKey: apiKey
+                apiKey: apiKey,
+                instanceId: detail.instance_id || 'default',
+                instanceName: detail.instance_name || '默认实例'
               })
             })
           }
         })
       }
     })
-    return requests.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+    return requests.sort((a, b) => {
+      const timeA = new Date(a.timestamp).getTime() || 0
+      const timeB = new Date(b.timestamp).getTime() || 0
+      return timeB - timeA
+    })
   }
 
   // 获取模型统计
@@ -348,10 +447,12 @@ function App({ openCodeEnabled }) {
   )
   const modelStats = getModelStats()
   const dailyStats = getDailyStats()
+  const currentInstance = instanceOptions.find(item => item.id === selectedInstance)
+  const currentInstanceLabel = currentInstance?.name || '全部实例'
 
   useEffect(() => {
     setRequestPage(1)
-  }, [activeTab, requestDetails.length])
+  }, [activeTab, requestDetails.length, selectedInstance])
 
   return (
     <div className="min-h-screen pt-10 pb-20 px-6 bg-white">
@@ -403,8 +504,107 @@ function App({ openCodeEnabled }) {
         <div className="mb-10">
           <h1 className="text-3xl font-semibold text-[#0d0d0d] mb-2">使用统计</h1>
           <p className="text-[#6e6e80]">
-            CLI Proxy API 使用记录 · 最后更新: {formatTime(lastExport)}
+            CLI Proxy API 使用记录 · 当前视图: {currentInstanceLabel} · 最后更新: {formatTime(lastExport)}
           </p>
+          <div className="flex flex-wrap gap-2 mt-4">
+            {instanceOptions.map(instance => {
+              const selected = selectedInstance === instance.id
+              return (
+                <button
+                  key={instance.id}
+                  onClick={() => setSelectedInstance(instance.id)}
+                  className={`px-3 py-2 rounded-lg border text-sm transition-colors inline-flex items-center gap-2 ${
+                    selected
+                      ? 'bg-[#0d0d0d] text-white border-[#0d0d0d]'
+                      : 'bg-white text-[#0d0d0d] border-[#e5e5e5] hover:border-[#0d0d0d]'
+                  }`}
+                >
+                  <span>{instance.name}</span>
+                  {typeof instance.totalRequests === 'number' && (
+                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                      selected ? 'bg-white/15 text-white' : 'bg-[#f0f0f0] text-[#6e6e80]'
+                    }`}>
+                      {formatNumber(instance.totalRequests)}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          <p className="text-xs text-[#6e6e80] mt-3">
+            “全部实例” 会合并本地和服务器两个 CPA 的统计；站点管理等单实例功能仍默认使用第一个启用实例
+          </p>
+        </div>
+
+        <div className="mb-8 p-4 border border-[#e5e5e5] rounded-xl bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-[#0d0d0d]">自动同步频率</p>
+              <p className="text-xs text-[#6e6e80] mt-1">
+                {syncSettings.realtimeSync
+                  ? `实时模式：每 ${syncSettings.realtimeIntervalSeconds} 秒同步一次`
+                  : `普通模式：每 ${syncSettings.syncInterval} 分钟同步一次`}
+              </p>
+            </div>
+            <div className="flex gap-1 p-0.5 bg-[#f7f7f8] rounded-md">
+              <button
+                onClick={() => handleUpdateSyncSettings({ realtimeSync: true })}
+                disabled={syncSaving}
+                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
+                  syncSettings.realtimeSync
+                    ? 'bg-white text-[#0d0d0d] shadow-sm'
+                    : 'text-[#6e6e80] hover:text-[#0d0d0d]'
+                }`}
+              >
+                秒级实时
+              </button>
+              <button
+                onClick={() => handleUpdateSyncSettings({ realtimeSync: false })}
+                disabled={syncSaving}
+                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
+                  !syncSettings.realtimeSync
+                    ? 'bg-white text-[#0d0d0d] shadow-sm'
+                    : 'text-[#6e6e80] hover:text-[#0d0d0d]'
+                }`}
+              >
+                分钟级普通
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 mt-3">
+            {(syncSettings.realtimeSync ? REALTIME_SYNC_INTERVALS : MINUTE_SYNC_INTERVALS).map(item => {
+              const selected = syncSettings.realtimeSync
+                ? syncSettings.realtimeIntervalSeconds === item.value
+                : syncSettings.syncInterval === item.value
+              return (
+                <button
+                  key={item.value}
+                  onClick={() => handleUpdateSyncSettings(
+                    syncSettings.realtimeSync
+                      ? { realtimeIntervalSeconds: item.value }
+                      : { syncInterval: item.value }
+                  )}
+                  disabled={syncSaving}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+                    selected
+                      ? 'bg-[#0d0d0d] text-white border-[#0d0d0d]'
+                      : 'bg-white text-[#0d0d0d] border-[#e5e5e5] hover:border-[#0d0d0d]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+
+          {syncError ? (
+            <p className="text-xs text-[#ef4444] mt-2">{syncError}</p>
+          ) : (
+            <p className="text-xs text-[#6e6e80] mt-2">
+              切换后会立即重置下一次同步时间，无需重启服务{syncSaving ? '（保存中...）' : ''}
+            </p>
+          )}
         </div>
 
         {/* 加载状态 */}
@@ -738,13 +938,23 @@ function App({ openCodeEnabled }) {
                               <p className="text-xs text-[#6e6e80]">{formatRelativeTime(req.timestamp)}</p>
                             </td>
                             <td className="px-4 py-3">
-                              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-[#f0f0f0] text-[#0d0d0d]">
-                                {req.model}
-                              </span>
+                              <div>
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-[#f0f0f0] text-[#0d0d0d]">
+                                  {req.model}
+                                </span>
+                                {selectedInstance === 'all' && (
+                                  <p className="text-[11px] text-[#6e6e80] mt-1">{req.instanceName}</p>
+                                )}
+                              </div>
                             </td>
                             <td className="px-4 py-3">
                               {(() => {
-                                const cacheInfo = keyProviderCache[req.authIndex] || keyProviderCache[req.source];
+                                const cacheInfo = (
+                                  (req.instanceId && req.authIndex && keyProviderCache[`${req.instanceId}:${req.authIndex}`]) ||
+                                  (req.instanceId && req.source && keyProviderCache[`${req.instanceId}:${req.source}`]) ||
+                                  keyProviderCache[req.authIndex] ||
+                                  keyProviderCache[req.source]
+                                );
                                 const isApiKey = cacheInfo?.channel === 'api-key';
                                 
                                 if (cacheInfo) {
