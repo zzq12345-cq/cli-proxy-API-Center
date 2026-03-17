@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import ThemeToggle from './components/ThemeToggle'
 
 function App({ openCodeEnabled }) {
   const [usage, setUsage] = useState(null)
@@ -455,13 +456,13 @@ function App({ openCodeEnabled }) {
   }, [activeTab, requestDetails.length, selectedInstance])
 
   return (
-    <div className="min-h-screen pt-10 pb-20 px-6 bg-white">
+    <div className="min-h-screen pt-10 pb-20 px-6 bg-[var(--bg-primary)]">
       <div className="max-w-7xl mx-auto">
         {/* 右上角管理按钮 */}
         <div className="flex justify-end gap-3 mb-8">
           <Link
             to="/checkin"
-            className="px-4 py-2 text-sm font-medium text-[#0d0d0d] border border-[#e5e5e5] rounded-lg hover:bg-[#f7f7f8] transition-colors inline-flex items-center gap-2"
+            className="px-4 py-2 text-sm font-medium text-[var(--text-primary)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-secondary)] transition-colors inline-flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
@@ -470,7 +471,7 @@ function App({ openCodeEnabled }) {
           </Link>
           <Link
             to="/codex"
-            className="px-4 py-2 text-sm font-medium text-[#0d0d0d] border border-[#e5e5e5] rounded-lg hover:bg-[#f7f7f8] transition-colors inline-flex items-center gap-2"
+            className="px-4 py-2 text-sm font-medium text-[var(--text-primary)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-secondary)] transition-colors inline-flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
@@ -480,7 +481,7 @@ function App({ openCodeEnabled }) {
           {openCodeEnabled && (
             <Link
               to="/opencode"
-              className="px-4 py-2 text-sm font-medium text-[#0d0d0d] border border-[#e5e5e5] rounded-lg hover:bg-[#f7f7f8] transition-colors inline-flex items-center gap-2"
+              className="px-4 py-2 text-sm font-medium text-[var(--text-primary)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-secondary)] transition-colors inline-flex items-center gap-2"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 6h16M4 12h16M4 18h7" />
@@ -490,7 +491,7 @@ function App({ openCodeEnabled }) {
           )}
           <Link
             to="/config"
-            className="px-4 py-2 text-sm font-medium text-white bg-[#0d0d0d] rounded-lg hover:bg-[#2d2d2d] transition-colors inline-flex items-center gap-2"
+            className="px-4 py-2 text-sm font-medium text-white bg-[var(--accent)] rounded-lg hover:bg-[var(--accent-hover)] transition-colors inline-flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -498,12 +499,13 @@ function App({ openCodeEnabled }) {
             </svg>
             站点管理
           </Link>
+          <ThemeToggle showColorPicker />
         </div>
 
         {/* 头部区域 */}
         <div className="mb-10">
-          <h1 className="text-3xl font-semibold text-[#0d0d0d] mb-2">使用统计</h1>
-          <p className="text-[#6e6e80]">
+          <h1 className="text-3xl font-semibold text-[var(--text-primary)] mb-2">使用统计</h1>
+          <p className="text-[var(--text-secondary)]">
             CLI Proxy API 使用记录 · 当前视图: {currentInstanceLabel} · 最后更新: {formatTime(lastExport)}
           </p>
           <div className="flex flex-wrap gap-2 mt-4">
@@ -515,14 +517,14 @@ function App({ openCodeEnabled }) {
                   onClick={() => setSelectedInstance(instance.id)}
                   className={`px-3 py-2 rounded-lg border text-sm transition-colors inline-flex items-center gap-2 ${
                     selected
-                      ? 'bg-[#0d0d0d] text-white border-[#0d0d0d]'
-                      : 'bg-white text-[#0d0d0d] border-[#e5e5e5] hover:border-[#0d0d0d]'
+                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                      : 'bg-[var(--bg-primary)] text-[var(--text-primary)] border-[var(--border-color)] hover:border-[var(--accent)]'
                   }`}
                 >
                   <span>{instance.name}</span>
                   {typeof instance.totalRequests === 'number' && (
                     <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                      selected ? 'bg-white/15 text-white' : 'bg-[#f0f0f0] text-[#6e6e80]'
+                      selected ? 'bg-[var(--bg-primary)]/15 text-white' : 'bg-[#f0f0f0] text-[var(--text-secondary)]'
                     }`}>
                       {formatNumber(instance.totalRequests)}
                     </span>
@@ -531,29 +533,29 @@ function App({ openCodeEnabled }) {
               )
             })}
           </div>
-          <p className="text-xs text-[#6e6e80] mt-3">
+          <p className="text-xs text-[var(--text-secondary)] mt-3">
             “全部实例” 会合并本地和服务器两个 CPA 的统计；站点管理等单实例功能仍默认使用第一个启用实例
           </p>
         </div>
 
-        <div className="mb-8 p-4 border border-[#e5e5e5] rounded-xl bg-white">
+        <div className="mb-8 p-4 border border-[var(--border-color)] rounded-xl bg-[var(--bg-primary)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-medium text-[#0d0d0d]">自动同步频率</p>
-              <p className="text-xs text-[#6e6e80] mt-1">
+              <p className="text-sm font-medium text-[var(--text-primary)]">自动同步频率</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
                 {syncSettings.realtimeSync
                   ? `实时模式：每 ${syncSettings.realtimeIntervalSeconds} 秒同步一次`
                   : `普通模式：每 ${syncSettings.syncInterval} 分钟同步一次`}
               </p>
             </div>
-            <div className="flex gap-1 p-0.5 bg-[#f7f7f8] rounded-md">
+            <div className="flex gap-1 p-0.5 bg-[var(--bg-secondary)] rounded-md">
               <button
                 onClick={() => handleUpdateSyncSettings({ realtimeSync: true })}
                 disabled={syncSaving}
                 className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
                   syncSettings.realtimeSync
-                    ? 'bg-white text-[#0d0d0d] shadow-sm'
-                    : 'text-[#6e6e80] hover:text-[#0d0d0d]'
+                    ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 秒级实时
@@ -563,8 +565,8 @@ function App({ openCodeEnabled }) {
                 disabled={syncSaving}
                 className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
                   !syncSettings.realtimeSync
-                    ? 'bg-white text-[#0d0d0d] shadow-sm'
-                    : 'text-[#6e6e80] hover:text-[#0d0d0d]'
+                    ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 分钟级普通
@@ -588,8 +590,8 @@ function App({ openCodeEnabled }) {
                   disabled={syncSaving}
                   className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                     selected
-                      ? 'bg-[#0d0d0d] text-white border-[#0d0d0d]'
-                      : 'bg-white text-[#0d0d0d] border-[#e5e5e5] hover:border-[#0d0d0d]'
+                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                      : 'bg-[var(--bg-primary)] text-[var(--text-primary)] border-[var(--border-color)] hover:border-[var(--accent)]'
                   }`}
                 >
                   {item.label}
@@ -601,7 +603,7 @@ function App({ openCodeEnabled }) {
           {syncError ? (
             <p className="text-xs text-[#ef4444] mt-2">{syncError}</p>
           ) : (
-            <p className="text-xs text-[#6e6e80] mt-2">
+            <p className="text-xs text-[var(--text-secondary)] mt-2">
               切换后会立即重置下一次同步时间，无需重启服务{syncSaving ? '（保存中...）' : ''}
             </p>
           )}
@@ -610,8 +612,8 @@ function App({ openCodeEnabled }) {
         {/* 加载状态 */}
         {loading && (
           <div className="text-center py-20">
-            <div className="inline-block w-8 h-8 border-2 border-[#e5e5e5] border-t-[#0d0d0d] rounded-full animate-spin"></div>
-            <p className="mt-4 text-[#6e6e80]">加载中...</p>
+            <div className="inline-block w-8 h-8 border-2 border-[var(--border-color)] border-t-[#0d0d0d] rounded-full animate-spin"></div>
+            <p className="mt-4 text-[var(--text-secondary)]">加载中...</p>
           </div>
         )}
 
@@ -619,31 +621,31 @@ function App({ openCodeEnabled }) {
           <>
             {/* 概览卡片 */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5 mb-8">
-              <div className="p-6 border border-[#e5e5e5] rounded-xl">
-                <p className="text-sm text-[#6e6e80] mb-1">总请求数</p>
-                <p className="text-3xl font-semibold text-[#0d0d0d]">{formatNumber(usage?.total_requests)}</p>
+              <div className="p-6 border border-[var(--border-color)] rounded-xl">
+                <p className="text-sm text-[var(--text-secondary)] mb-1">总请求数</p>
+                <p className="text-3xl font-semibold text-[var(--text-primary)]">{formatNumber(usage?.total_requests)}</p>
               </div>
-              <div className="p-6 border border-[#e5e5e5] rounded-xl">
-                <p className="text-sm text-[#6e6e80] mb-1">成功请求</p>
+              <div className="p-6 border border-[var(--border-color)] rounded-xl">
+                <p className="text-sm text-[var(--text-secondary)] mb-1">成功请求</p>
                 <p className="text-3xl font-semibold text-[#10a37f]">{formatNumber(usage?.success_count)}</p>
               </div>
-              <div className="p-6 border border-[#e5e5e5] rounded-xl">
-                <p className="text-sm text-[#6e6e80] mb-1">失败请求</p>
+              <div className="p-6 border border-[var(--border-color)] rounded-xl">
+                <p className="text-sm text-[var(--text-secondary)] mb-1">失败请求</p>
                 <p className="text-3xl font-semibold text-[#ef4444]">{formatNumber(usage?.failure_count)}</p>
               </div>
-              <div className="p-6 border border-[#e5e5e5] rounded-xl">
-                <p className="text-sm text-[#6e6e80] mb-1">总Token数</p>
+              <div className="p-6 border border-[var(--border-color)] rounded-xl">
+                <p className="text-sm text-[var(--text-secondary)] mb-1">总Token数</p>
                 <div className="flex items-end justify-between">
-                  <p className="text-3xl font-semibold text-[#0d0d0d]">{formatTokens(usage?.total_tokens)}</p>
+                  <p className="text-3xl font-semibold text-[var(--text-primary)]">{formatTokens(usage?.total_tokens)}</p>
                   <div className="text-right leading-tight mb-0.5">
-                    <p className="text-[11px] text-[#6e6e80]">思考 {formatTokens((() => { let t = 0; if (usage?.apis) Object.values(usage.apis).forEach(a => { if (a.models) Object.values(a.models).forEach(m => { (m.details || []).forEach(d => { t += d.tokens?.reasoning_tokens || 0 }) }) }); return t })())}</p>
-                    <p className="text-[11px] text-[#6e6e80]">缓存 {formatTokens((() => { let t = 0; if (usage?.apis) Object.values(usage.apis).forEach(a => { if (a.models) Object.values(a.models).forEach(m => { (m.details || []).forEach(d => { t += d.tokens?.cached_tokens || 0 }) }) }); return t })())}</p>
+                    <p className="text-[11px] text-[var(--text-secondary)]">思考 {formatTokens((() => { let t = 0; if (usage?.apis) Object.values(usage.apis).forEach(a => { if (a.models) Object.values(a.models).forEach(m => { (m.details || []).forEach(d => { t += d.tokens?.reasoning_tokens || 0 }) }) }); return t })())}</p>
+                    <p className="text-[11px] text-[var(--text-secondary)]">缓存 {formatTokens((() => { let t = 0; if (usage?.apis) Object.values(usage.apis).forEach(a => { if (a.models) Object.values(a.models).forEach(m => { (m.details || []).forEach(d => { t += d.tokens?.cached_tokens || 0 }) }) }); return t })())}</p>
                   </div>
                 </div>
               </div>
-              <div className="p-6 border border-[#e5e5e5] rounded-xl">
-                <p className="text-sm text-[#6e6e80] mb-1">总消耗金额</p>
-                <p className="text-3xl font-semibold text-[#0d0d0d]">
+              <div className="p-6 border border-[var(--border-color)] rounded-xl">
+                <p className="text-sm text-[var(--text-secondary)] mb-1">总消耗金额</p>
+                <p className="text-3xl font-semibold text-[var(--text-primary)]">
                   ${(() => {
                     let total = 0
                     if (usage?.apis) {
@@ -669,14 +671,14 @@ function App({ openCodeEnabled }) {
             {/* 趋势图表 */}
             <div className="grid gap-6 lg:grid-cols-2 mb-8">
               {/* 请求趋势 */}
-              <div className="border border-[#e5e5e5] rounded-xl p-6">
+              <div className="border border-[var(--border-color)] rounded-xl p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-base font-semibold text-[#0d0d0d]">请求趋势</h3>
-                  <div className="flex gap-1 p-0.5 bg-[#f7f7f8] rounded-md">
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">请求趋势</h3>
+                  <div className="flex gap-1 p-0.5 bg-[var(--bg-secondary)] rounded-md">
                     <button
                       onClick={() => setRequestChartMode('hourly')}
                       className={`px-2 py-1 text-xs font-medium rounded transition-colors ${
-                        requestChartMode === 'hourly' ? 'bg-white text-[#0d0d0d] shadow-sm' : 'text-[#6e6e80]'
+                        requestChartMode === 'hourly' ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       24小时
@@ -684,7 +686,7 @@ function App({ openCodeEnabled }) {
                     <button
                       onClick={() => setRequestChartMode('daily')}
                       className={`px-2 py-1 text-xs font-medium rounded transition-colors ${
-                        requestChartMode === 'daily' ? 'bg-white text-[#0d0d0d] shadow-sm' : 'text-[#6e6e80]'
+                        requestChartMode === 'daily' ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       30天
@@ -708,14 +710,14 @@ function App({ openCodeEnabled }) {
               </div>
 
               {/* Token使用趋势 */}
-              <div className="border border-[#e5e5e5] rounded-xl p-6">
+              <div className="border border-[var(--border-color)] rounded-xl p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-base font-semibold text-[#0d0d0d]">Token 使用趋势</h3>
-                  <div className="flex gap-1 p-0.5 bg-[#f7f7f8] rounded-md">
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">Token 使用趋势</h3>
+                  <div className="flex gap-1 p-0.5 bg-[var(--bg-secondary)] rounded-md">
                     <button
                       onClick={() => setTokenChartMode('hourly')}
                       className={`px-2 py-1 text-xs font-medium rounded transition-colors ${
-                        tokenChartMode === 'hourly' ? 'bg-white text-[#0d0d0d] shadow-sm' : 'text-[#6e6e80]'
+                        tokenChartMode === 'hourly' ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       24小时
@@ -723,7 +725,7 @@ function App({ openCodeEnabled }) {
                     <button
                       onClick={() => setTokenChartMode('daily')}
                       className={`px-2 py-1 text-xs font-medium rounded transition-colors ${
-                        tokenChartMode === 'daily' ? 'bg-white text-[#0d0d0d] shadow-sm' : 'text-[#6e6e80]'
+                        tokenChartMode === 'daily' ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       30天
@@ -748,21 +750,21 @@ function App({ openCodeEnabled }) {
             </div>
 
             {/* 模型对比图表 - 可折叠 */}
-            <div className="border border-[#e5e5e5] rounded-xl mb-8 overflow-hidden">
+            <div className="border border-[var(--border-color)] rounded-xl mb-8 overflow-hidden">
               <button
                 onClick={() => setModelCompareExpanded(!modelCompareExpanded)}
-                className="w-full px-6 py-4 flex items-center justify-between hover:bg-[#f7f7f8] transition-colors"
+                className="w-full px-6 py-4 flex items-center justify-between hover:bg-[var(--bg-secondary)] transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <h3 className="text-base font-semibold text-[#0d0d0d]">模型 Token 对比</h3>
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">模型 Token 对比</h3>
                   {selectedModelsForChart.length > 0 && (
-                    <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-[#f0f0f0] text-[#6e6e80]">
+                    <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-[#f0f0f0] text-[var(--text-secondary)]">
                       {selectedModelsForChart.length} 个模型
                     </span>
                   )}
                 </div>
                 <svg 
-                  className={`w-5 h-5 text-[#6e6e80] transition-transform ${modelCompareExpanded ? 'rotate-180' : ''}`} 
+                  className={`w-5 h-5 text-[var(--text-secondary)] transition-transform ${modelCompareExpanded ? 'rotate-180' : ''}`} 
                   fill="none" stroke="currentColor" viewBox="0 0 24 24"
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -770,22 +772,22 @@ function App({ openCodeEnabled }) {
               </button>
 
               {modelCompareExpanded && (
-                <div className="px-6 pb-6 border-t border-[#e5e5e5]">
+                <div className="px-6 pb-6 border-t border-[var(--border-color)]">
                   <div className="flex items-center justify-between py-4">
                     <button
                       onClick={() => setShowModelSelectModal(true)}
-                      className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#e5e5e5] text-[#6e6e80] hover:border-[#0d0d0d] hover:text-[#0d0d0d] transition-colors flex items-center gap-1.5"
+                      className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] transition-colors flex items-center gap-1.5"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                       </svg>
                       选择模型
                     </button>
-                    <div className="flex gap-1 p-0.5 bg-[#f7f7f8] rounded-md">
+                    <div className="flex gap-1 p-0.5 bg-[var(--bg-secondary)] rounded-md">
                       <button
                         onClick={() => setModelCompareChartMode('hourly')}
                         className={`px-2 py-1 text-xs font-medium rounded transition-colors ${
-                          modelCompareChartMode === 'hourly' ? 'bg-white text-[#0d0d0d] shadow-sm' : 'text-[#6e6e80]'
+                          modelCompareChartMode === 'hourly' ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'
                         }`}
                       >
                         24小时
@@ -793,7 +795,7 @@ function App({ openCodeEnabled }) {
                       <button
                         onClick={() => setModelCompareChartMode('daily')}
                         className={`px-2 py-1 text-xs font-medium rounded transition-colors ${
-                          modelCompareChartMode === 'daily' ? 'bg-white text-[#0d0d0d] shadow-sm' : 'text-[#6e6e80]'
+                          modelCompareChartMode === 'daily' ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'
                         }`}
                       >
                         30天
@@ -802,10 +804,10 @@ function App({ openCodeEnabled }) {
                   </div>
 
                   {selectedModelsForChart.length === 0 ? (
-                    <div className="h-56 flex items-center justify-center text-[#6e6e80] text-sm">
+                    <div className="h-56 flex items-center justify-center text-[var(--text-secondary)] text-sm">
                       <button 
                         onClick={() => setShowModelSelectModal(true)}
-                        className="flex items-center gap-2 hover:text-[#0d0d0d] transition-colors"
+                        className="flex items-center gap-2 hover:text-[var(--text-primary)] transition-colors"
                       >
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -841,19 +843,19 @@ function App({ openCodeEnabled }) {
 
                   {/* 图例 - 可点击移除 */}
                   {selectedModelsForChart.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-[#e5e5e5]">
+                    <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-[var(--border-color)]">
                       {selectedModelsForChart.map((model, idx) => (
                         <button
                           key={model}
                           onClick={() => toggleModelForChart(model)}
-                          className="flex items-center gap-1.5 px-2 py-1 text-xs rounded-full hover:bg-[#f7f7f8] transition-colors group"
+                          className="flex items-center gap-1.5 px-2 py-1 text-xs rounded-full hover:bg-[var(--bg-secondary)] transition-colors group"
                         >
                           <span 
                             className="w-2.5 h-2.5 rounded-full" 
                             style={{ backgroundColor: MODEL_COLORS[selectedModelsForChart.indexOf(model) % MODEL_COLORS.length] }}
                           ></span>
-                          <span className="text-[#6e6e80]">{model}</span>
-                          <svg className="w-3 h-3 text-[#6e6e80] opacity-0 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <span className="text-[var(--text-secondary)]">{model}</span>
+                          <svg className="w-3 h-3 text-[var(--text-secondary)] opacity-0 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                           </svg>
                         </button>
@@ -865,13 +867,13 @@ function App({ openCodeEnabled }) {
             </div>
 
             {/* Tab 切换 */}
-            <div className="flex gap-1 p-1 bg-[#f7f7f8] rounded-lg mb-6 w-fit">
+            <div className="flex gap-1 p-1 bg-[var(--bg-secondary)] rounded-lg mb-6 w-fit">
               <button
                 onClick={() => setActiveTab('requests')}
                 className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
                   activeTab === 'requests' 
-                    ? 'bg-white text-[#0d0d0d] shadow-sm' 
-                    : 'text-[#6e6e80] hover:text-[#0d0d0d]'
+                    ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' 
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 请求记录
@@ -880,8 +882,8 @@ function App({ openCodeEnabled }) {
                 onClick={() => setActiveTab('models')}
                 className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
                   activeTab === 'models' 
-                    ? 'bg-white text-[#0d0d0d] shadow-sm' 
-                    : 'text-[#6e6e80] hover:text-[#0d0d0d]'
+                    ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' 
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 模型统计
@@ -890,8 +892,8 @@ function App({ openCodeEnabled }) {
                 onClick={() => setActiveTab('daily')}
                 className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
                   activeTab === 'daily' 
-                    ? 'bg-white text-[#0d0d0d] shadow-sm' 
-                    : 'text-[#6e6e80] hover:text-[#0d0d0d]'
+                    ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' 
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 每日统计
@@ -900,8 +902,8 @@ function App({ openCodeEnabled }) {
                 onClick={() => setActiveTab('pricing')}
                 className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
                   activeTab === 'pricing' 
-                    ? 'bg-white text-[#0d0d0d] shadow-sm' 
-                    : 'text-[#6e6e80] hover:text-[#0d0d0d]'
+                    ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' 
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 模型计费
@@ -910,40 +912,40 @@ function App({ openCodeEnabled }) {
 
             {/* 请求记录列表 */}
             {activeTab === 'requests' && (
-              <div className="border border-[#e5e5e5] rounded-xl overflow-hidden">
+              <div className="border border-[var(--border-color)] rounded-xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full">
-                    <thead className="bg-[#f7f7f8] border-b border-[#e5e5e5]">
+                    <thead className="bg-[var(--bg-secondary)] border-b border-[var(--border-color)]">
                       <tr>
-                        <th className="text-left px-4 py-3 text-xs font-medium text-[#6e6e80] uppercase tracking-wider">时间</th>
-                        <th className="text-left px-4 py-3 text-xs font-medium text-[#6e6e80] uppercase tracking-wider">模型</th>
-                        <th className="text-left px-4 py-3 text-xs font-medium text-[#6e6e80] uppercase tracking-wider">来源账号</th>
-                        <th className="text-right px-4 py-3 text-xs font-medium text-[#6e6e80] uppercase tracking-wider">输入</th>
-                        <th className="text-right px-4 py-3 text-xs font-medium text-[#6e6e80] uppercase tracking-wider">输出</th>
-                        <th className="text-right px-4 py-3 text-xs font-medium text-[#6e6e80] uppercase tracking-wider">缓存</th>
-                        <th className="text-right px-4 py-3 text-xs font-medium text-[#6e6e80] uppercase tracking-wider">总计</th>
-                        <th className="text-center px-4 py-3 text-xs font-medium text-[#6e6e80] uppercase tracking-wider">状态</th>
+                        <th className="text-left px-4 py-3 text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">时间</th>
+                        <th className="text-left px-4 py-3 text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">模型</th>
+                        <th className="text-left px-4 py-3 text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">来源账号</th>
+                        <th className="text-right px-4 py-3 text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">输入</th>
+                        <th className="text-right px-4 py-3 text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">输出</th>
+                        <th className="text-right px-4 py-3 text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">缓存</th>
+                        <th className="text-right px-4 py-3 text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">总计</th>
+                        <th className="text-center px-4 py-3 text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">状态</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#e5e5e5]">
                       {requestDetails.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="px-4 py-12 text-center text-[#6e6e80]">暂无请求记录</td>
+                          <td colSpan={8} className="px-4 py-12 text-center text-[var(--text-secondary)]">暂无请求记录</td>
                         </tr>
                       ) : (
                         pagedRequestDetails.map((req, idx) => (
-                          <tr key={idx} className="hover:bg-[#f7f7f8] transition-colors">
+                          <tr key={idx} className="hover:bg-[var(--bg-secondary)] transition-colors">
                             <td className="px-4 py-3">
-                              <p className="text-sm font-medium text-[#0d0d0d]">{formatTime(req.timestamp)}</p>
-                              <p className="text-xs text-[#6e6e80]">{formatRelativeTime(req.timestamp)}</p>
+                              <p className="text-sm font-medium text-[var(--text-primary)]">{formatTime(req.timestamp)}</p>
+                              <p className="text-xs text-[var(--text-secondary)]">{formatRelativeTime(req.timestamp)}</p>
                             </td>
                             <td className="px-4 py-3">
                               <div>
-                                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-[#f0f0f0] text-[#0d0d0d]">
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-[#f0f0f0] text-[var(--text-primary)]">
                                   {req.model}
                                 </span>
                                 {selectedInstance === 'all' && (
-                                  <p className="text-[11px] text-[#6e6e80] mt-1">{req.instanceName}</p>
+                                  <p className="text-[11px] text-[var(--text-secondary)] mt-1">{req.instanceName}</p>
                                 )}
                               </div>
                             </td>
@@ -960,33 +962,33 @@ function App({ openCodeEnabled }) {
                                 if (cacheInfo) {
                                   return (
                                     <div className="flex items-center gap-2">
-                                      <span className="text-sm text-[#0d0d0d] truncate max-w-[180px]" title={req.source}>
+                                      <span className="text-sm text-[var(--text-primary)] truncate max-w-[180px]" title={req.source}>
                                         {isApiKey ? cacheInfo.provider : req.source}
                                       </span>
-                                      <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-[#e5e5e5] text-[#6e6e80] uppercase flex-shrink-0">
+                                      <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-[#e5e5e5] text-[var(--text-secondary)] uppercase flex-shrink-0">
                                         {isApiKey ? 'api-key' : cacheInfo.channel}
                                       </span>
                                     </div>
                                   );
                                 }
                                 return (
-                                  <span className="text-sm text-[#0d0d0d] truncate max-w-[200px]" title={req.source}>
+                                  <span className="text-sm text-[var(--text-primary)] truncate max-w-[200px]" title={req.source}>
                                     {req.source}
                                   </span>
                                 );
                               })()}
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <span className="text-sm text-[#6e6e80]">{formatTokens(req.tokens.input_tokens)}</span>
+                              <span className="text-sm text-[var(--text-secondary)]">{formatTokens(req.tokens.input_tokens)}</span>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <span className="text-sm text-[#6e6e80]">{formatTokens(req.tokens.output_tokens)}</span>
+                              <span className="text-sm text-[var(--text-secondary)]">{formatTokens(req.tokens.output_tokens)}</span>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <span className={`text-sm ${req.tokens.cached_tokens > 0 ? 'font-medium text-[#10a37f]' : 'text-[#6e6e80]'}`}>{formatTokens(req.tokens.cached_tokens || 0)}</span>
+                              <span className={`text-sm ${req.tokens.cached_tokens > 0 ? 'font-medium text-[#10a37f]' : 'text-[var(--text-secondary)]'}`}>{formatTokens(req.tokens.cached_tokens || 0)}</span>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <span className="text-sm font-medium text-[#0d0d0d]">{formatTokens(req.tokens.total_tokens)}</span>
+                              <span className="text-sm font-medium text-[var(--text-primary)]">{formatTokens(req.tokens.total_tokens)}</span>
                             </td>
                             <td className="px-4 py-3 text-center">
                               {req.failed ? (
@@ -1006,22 +1008,22 @@ function App({ openCodeEnabled }) {
                   </table>
                 </div>
                 {requestDetails.length > 0 && (
-                  <div className="flex items-center justify-between px-4 py-3 border-t border-[#e5e5e5] bg-white">
-                    <p className="text-xs text-[#6e6e80]">
+                  <div className="flex items-center justify-between px-4 py-3 border-t border-[var(--border-color)] bg-[var(--bg-primary)]">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       第 {requestPage} / {totalRequestPages} 页 · 共 {requestDetails.length} 条
                     </p>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => setRequestPage(p => Math.max(1, p - 1))}
                         disabled={requestPage === 1}
-                        className="px-3 py-1.5 text-xs border border-[#e5e5e5] rounded-md text-[#0d0d0d] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f7f7f8]"
+                        className="px-3 py-1.5 text-xs border border-[var(--border-color)] rounded-md text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--bg-secondary)]"
                       >
                         上一页
                       </button>
                       <button
                         onClick={() => setRequestPage(p => Math.min(totalRequestPages, p + 1))}
                         disabled={requestPage === totalRequestPages}
-                        className="px-3 py-1.5 text-xs border border-[#e5e5e5] rounded-md text-[#0d0d0d] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f7f7f8]"
+                        className="px-3 py-1.5 text-xs border border-[var(--border-color)] rounded-md text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--bg-secondary)]"
                       >
                         下一页
                       </button>
@@ -1033,14 +1035,14 @@ function App({ openCodeEnabled }) {
 
             {/* 模型统计 */}
             {activeTab === 'models' && (
-              <div className="border border-[#e5e5e5] rounded-xl p-6">
+              <div className="border border-[var(--border-color)] rounded-xl p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-sm text-[#6e6e80]">共 {modelStats.length} 个模型</span>
-                  <div className="flex gap-1 p-0.5 bg-[#f7f7f8] rounded-md">
+                  <span className="text-sm text-[var(--text-secondary)]">共 {modelStats.length} 个模型</span>
+                  <div className="flex gap-1 p-0.5 bg-[var(--bg-secondary)] rounded-md">
                     <button
                       onClick={() => setModelSortBy('tokens')}
                       className={`px-2 py-1 text-xs font-medium rounded transition-colors ${
-                        modelSortBy === 'tokens' ? 'bg-white text-[#0d0d0d] shadow-sm' : 'text-[#6e6e80]'
+                        modelSortBy === 'tokens' ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       按用量
@@ -1048,7 +1050,7 @@ function App({ openCodeEnabled }) {
                     <button
                       onClick={() => setModelSortBy('recent')}
                       className={`px-2 py-1 text-xs font-medium rounded transition-colors ${
-                        modelSortBy === 'recent' ? 'bg-white text-[#0d0d0d] shadow-sm' : 'text-[#6e6e80]'
+                        modelSortBy === 'recent' ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       按最近
@@ -1056,20 +1058,20 @@ function App({ openCodeEnabled }) {
                   </div>
                 </div>
                 {modelStats.length === 0 ? (
-                  <p className="text-[#6e6e80] text-sm text-center py-8">暂无数据</p>
+                  <p className="text-[var(--text-secondary)] text-sm text-center py-8">暂无数据</p>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {modelStats.map(model => (
-                      <div key={model.name} className="p-4 bg-[#f7f7f8] rounded-xl">
-                        <p className="text-sm font-medium text-[#0d0d0d] truncate mb-3">{model.name}</p>
+                      <div key={model.name} className="p-4 bg-[var(--bg-secondary)] rounded-xl">
+                        <p className="text-sm font-medium text-[var(--text-primary)] truncate mb-3">{model.name}</p>
                         <div className="flex justify-between items-end">
                           <div>
-                            <p className="text-2xl font-semibold text-[#0d0d0d]">{model.requests}</p>
-                            <p className="text-xs text-[#6e6e80]">次请求</p>
+                            <p className="text-2xl font-semibold text-[var(--text-primary)]">{model.requests}</p>
+                            <p className="text-xs text-[var(--text-secondary)]">次请求</p>
                           </div>
                           <div className="text-right">
-                            <p className="text-lg font-medium text-[#6e6e80]">{formatTokens(model.tokens)}</p>
-                            <p className="text-xs text-[#6e6e80]">tokens</p>
+                            <p className="text-lg font-medium text-[var(--text-secondary)]">{formatTokens(model.tokens)}</p>
+                            <p className="text-xs text-[var(--text-secondary)]">tokens</p>
                           </div>
                         </div>
                         <div className="mt-2 space-y-1">
@@ -1087,20 +1089,20 @@ function App({ openCodeEnabled }) {
 
             {/* 每日统计 */}
             {activeTab === 'daily' && (
-              <div className="border border-[#e5e5e5] rounded-xl p-6">
+              <div className="border border-[var(--border-color)] rounded-xl p-6">
                 {dailyStats.length === 0 ? (
-                  <p className="text-[#6e6e80] text-sm text-center py-8">暂无数据</p>
+                  <p className="text-[var(--text-secondary)] text-sm text-center py-8">暂无数据</p>
                 ) : (
                   <div className="space-y-3">
                     {dailyStats.map(day => (
-                      <div key={day.date} className="flex items-center justify-between p-4 bg-[#f7f7f8] rounded-xl">
+                      <div key={day.date} className="flex items-center justify-between p-4 bg-[var(--bg-secondary)] rounded-xl">
                         <div>
-                          <p className="text-base font-medium text-[#0d0d0d]">{day.date}</p>
-                          <p className="text-sm text-[#6e6e80]">{formatTokens(day.tokens)} tokens</p>
+                          <p className="text-base font-medium text-[var(--text-primary)]">{day.date}</p>
+                          <p className="text-sm text-[var(--text-secondary)]">{formatTokens(day.tokens)} tokens</p>
                         </div>
                         <div className="text-right">
-                          <p className="text-2xl font-semibold text-[#0d0d0d]">{day.count}</p>
-                          <p className="text-xs text-[#6e6e80]">次请求</p>
+                          <p className="text-2xl font-semibold text-[var(--text-primary)]">{day.count}</p>
+                          <p className="text-xs text-[var(--text-secondary)]">次请求</p>
                         </div>
                       </div>
                     ))}
@@ -1111,13 +1113,13 @@ function App({ openCodeEnabled }) {
 
             {/* 模型计费 */}
             {activeTab === 'pricing' && (
-              <div className="border border-[#e5e5e5] rounded-xl p-6">
+              <div className="border border-[var(--border-color)] rounded-xl p-6">
                 {/* 添加新计费 */}
                 <div className="mb-6">
-                  <h3 className="text-sm font-medium text-[#0d0d0d] mb-3">设置模型费用</h3>
+                  <h3 className="text-sm font-medium text-[var(--text-primary)] mb-3">设置模型费用</h3>
                   <div className="flex gap-3 items-end">
                     <div className="flex-1">
-                      <label className="block text-xs text-[#6e6e80] mb-1">选择模型</label>
+                      <label className="block text-xs text-[var(--text-secondary)] mb-1">选择模型</label>
                       <select
                         value={selectedModel}
                         onChange={e => {
@@ -1131,7 +1133,7 @@ function App({ openCodeEnabled }) {
                             setOutputPrice('')
                           }
                         }}
-                        className="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0d0d0d]"
+                        className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0d0d0d]"
                       >
                         <option value="">选择模型...</option>
                         {getAvailableModels().map(model => (
@@ -1140,31 +1142,31 @@ function App({ openCodeEnabled }) {
                       </select>
                     </div>
                     <div className="w-32">
-                      <label className="block text-xs text-[#6e6e80] mb-1">输入 ($/M)</label>
+                      <label className="block text-xs text-[var(--text-secondary)] mb-1">输入 ($/M)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={inputPrice}
                         onChange={e => setInputPrice(e.target.value)}
                         placeholder="0.00"
-                        className="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0d0d0d]"
+                        className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0d0d0d]"
                       />
                     </div>
                     <div className="w-32">
-                      <label className="block text-xs text-[#6e6e80] mb-1">输出 ($/M)</label>
+                      <label className="block text-xs text-[var(--text-secondary)] mb-1">输出 ($/M)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={outputPrice}
                         onChange={e => setOutputPrice(e.target.value)}
                         placeholder="0.00"
-                        className="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0d0d0d]"
+                        className="w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0d0d0d]"
                       />
                     </div>
                     <button
                       onClick={handleSavePricing}
                       disabled={!selectedModel}
-                      className="px-4 py-2 bg-[#0d0d0d] text-white text-sm font-medium rounded-lg hover:bg-[#2d2d2d] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="px-4 py-2 bg-[var(--accent)] text-white text-sm font-medium rounded-lg hover:bg-[var(--accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                       保存
                     </button>
@@ -1174,13 +1176,13 @@ function App({ openCodeEnabled }) {
                 {/* 已设置的计费列表 */}
                 {Object.keys(modelPricing).length > 0 ? (
                   <div>
-                    <h3 className="text-sm font-medium text-[#0d0d0d] mb-3">已设置的模型 ({Object.keys(modelPricing).length})</h3>
+                    <h3 className="text-sm font-medium text-[var(--text-primary)] mb-3">已设置的模型 ({Object.keys(modelPricing).length})</h3>
                     <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                       {Object.entries(modelPricing).map(([model, pricing]) => (
-                        <div key={model} className="flex items-center justify-between p-4 bg-[#f7f7f8] rounded-xl">
+                        <div key={model} className="flex items-center justify-between p-4 bg-[var(--bg-secondary)] rounded-xl">
                           <div>
-                            <p className="text-sm font-medium text-[#0d0d0d] truncate">{model}</p>
-                            <p className="text-xs text-[#6e6e80] mt-1">
+                            <p className="text-sm font-medium text-[var(--text-primary)] truncate">{model}</p>
+                            <p className="text-xs text-[var(--text-secondary)] mt-1">
                               输入: ${pricing.inputPrice}/M · 输出: ${pricing.outputPrice}/M
                             </p>
                           </div>
@@ -1197,14 +1199,14 @@ function App({ openCodeEnabled }) {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[#6e6e80] text-sm text-center py-8">暂未设置任何模型计费</p>
+                  <p className="text-[var(--text-secondary)] text-sm text-center py-8">暂未设置任何模型计费</p>
                 )}
               </div>
             )}
 
             {/* 无数据提示 */}
             {!usage && activeTab !== 'pricing' && (
-              <div className="text-center py-16 text-[#6e6e80]">
+              <div className="text-center py-16 text-[var(--text-secondary)]">
                 <svg className="w-16 h-16 mx-auto mb-4 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
@@ -1219,10 +1221,10 @@ function App({ openCodeEnabled }) {
       {/* 模型选择模态框 */}
       {showModelSelectModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowModelSelectModal(false)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 max-h-[80vh] overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="px-6 py-4 border-b border-[#e5e5e5] flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-[#0d0d0d]">选择对比模型</h2>
-              <button onClick={() => setShowModelSelectModal(false)} className="text-[#6e6e80] hover:text-[#0d0d0d]">
+          <div className="bg-[var(--bg-primary)] rounded-2xl shadow-xl w-full max-w-md mx-4 max-h-[80vh] overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="px-6 py-4 border-b border-[var(--border-color)] flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">选择对比模型</h2>
+              <button onClick={() => setShowModelSelectModal(false)} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -1230,7 +1232,7 @@ function App({ openCodeEnabled }) {
             </div>
             
             <div className="p-6 overflow-y-auto max-h-[60vh]">
-              <p className="text-sm text-[#6e6e80] mb-4">点击模型添加或移除对比（已选 {selectedModelsForChart.length} 个）</p>
+              <p className="text-sm text-[var(--text-secondary)] mb-4">点击模型添加或移除对比（已选 {selectedModelsForChart.length} 个）</p>
               <div className="space-y-2">
                 {getAvailableModels().map((model, idx) => (
                   <button
@@ -1238,11 +1240,11 @@ function App({ openCodeEnabled }) {
                     onClick={() => toggleModelForChart(model)}
                     className={`w-full flex items-center justify-between p-3 rounded-lg border transition-colors ${
                       selectedModelsForChart.includes(model)
-                        ? 'border-[#0d0d0d] bg-[#f7f7f8]'
-                        : 'border-[#e5e5e5] hover:border-[#0d0d0d]'
+                        ? 'border-[var(--accent)] bg-[var(--bg-secondary)]'
+                        : 'border-[var(--border-color)] hover:border-[var(--accent)]'
                     }`}
                   >
-                    <span className="text-sm text-[#0d0d0d]">{model}</span>
+                    <span className="text-sm text-[var(--text-primary)]">{model}</span>
                     {selectedModelsForChart.includes(model) && (
                       <svg className="w-5 h-5 text-[#10a37f]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -1253,20 +1255,20 @@ function App({ openCodeEnabled }) {
               </div>
               
               {getAvailableModels().length === 0 && (
-                <p className="text-center text-[#6e6e80] text-sm py-8">暂无可用模型</p>
+                <p className="text-center text-[var(--text-secondary)] text-sm py-8">暂无可用模型</p>
               )}
             </div>
 
-            <div className="px-6 py-4 border-t border-[#e5e5e5] flex gap-3">
+            <div className="px-6 py-4 border-t border-[var(--border-color)] flex gap-3">
               <button
                 onClick={() => setSelectedModelsForChart([])}
-                className="flex-1 py-2 text-sm font-medium text-[#6e6e80] hover:text-[#0d0d0d] transition-colors"
+                className="flex-1 py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
               >
                 清空选择
               </button>
               <button
                 onClick={() => setShowModelSelectModal(false)}
-                className="flex-1 py-2 bg-[#0d0d0d] text-white text-sm font-medium rounded-lg hover:bg-[#2d2d2d] transition-colors"
+                className="flex-1 py-2 bg-[var(--accent)] text-white text-sm font-medium rounded-lg hover:bg-[var(--accent-hover)] transition-colors"
               >
                 完成
               </button>

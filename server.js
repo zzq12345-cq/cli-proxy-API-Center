@@ -1648,6 +1648,459 @@ app.put('/api/opencode/oh-my', (req, res) => {
   }
 });
 
+// ==================== 自动签到 ====================
+const AUTO_CHECKIN_FILE = path.join(DATA_DIR, 'auto-checkin-config.json');
+let autoCheckinTimer = null;
+
+function loadAutoCheckinConfig() {
+  try {
+    if (fs.existsSync(AUTO_CHECKIN_FILE)) {
+      return JSON.parse(fs.readFileSync(AUTO_CHECKIN_FILE, 'utf-8'));
+    }
+  } catch (e) {
+    console.error('加载自动签到配置失败:', e);
+  }
+  return {
+    enabled: false,
+    scheduleTime: '09:00',
+    siteEnabled: {},
+    lastRun: null
+  };
+}
+
+function saveAutoCheckinConfig(config) {
+  fs.writeFileSync(AUTO_CHECKIN_FILE, JSON.stringify(config, null, 2), 'utf-8');
+}
+
+async function executeAutoCheckin() {
+  const config = loadAutoCheckinConfig();
+  const sites = loadManagedSites();
+  const status = loadStatus();
+
+  const enabledSites = sites.filter(site => config.siteEnabled[site.name]);
+  let checkedCount = 0;
+
+  for (const site of enabledSites) {
+    if (!status.checkins[site.name]) {
+      status.checkins[site.name] = {
+        time: new Date().toISOString(),
+        done: true
+      };
+      checkedCount++;
+    }
+  }
+
+  saveStatus(status);
+
+  config.lastRun = new Date().toISOString();
+  saveAutoCheckinConfig(config);
+
+  console.log(`[AutoCheckin] 自动签到完成，共签到 ${checkedCount} 个站点`);
+  return { checkedCount, totalSites: enabledSites.length };
+}
+
+function scheduleNextAutoCheckin() {
+  if (autoCheckinTimer) {
+    clearTimeout(autoCheckinTimer);
+    autoCheckinTimer = null;
+  }
+
+  const config = loadAutoCheckinConfig();
+  if (!config.enabled) return;
+
+  const [hours, minutes] = config.scheduleTime.split(':').map(Number);
+  const now = new Date();
+  const scheduled = new Date(now);
+  scheduled.setHours(hours, minutes, 0, 0);
+
+  if (scheduled <= now) {
+    scheduled.setDate(scheduled.getDate() + 1);
+  }
+
+  const delay = scheduled - now;
+  console.log(`[AutoCheckin] 下次签到时间: ${scheduled.toLocaleString()} (${Math.round(delay / 60000)} 分钟后)`);
+
+  autoCheckinTimer = setTimeout(async () => {
+    autoCheckinTimer = null;
+    await executeAutoCheckin();
+    scheduleNextAutoCheckin();
+  }, delay);
+}
+
+function startAutoCheckinScheduler() {
+  const config = loadAutoCheckinConfig();
+  if (config.enabled) {
+    scheduleNextAutoCheckin();
+  }
+}
+
+app.get('/api/auto-checkin/config', (req, res) => {
+  const config = loadAutoCheckinConfig();
+  res.json(config);
+});
+
+app.post('/api/auto-checkin/config', (req, res) => {
+  const config = { ...loadAutoCheckinConfig(), ...req.body };
+  saveAutoCheckinConfig(config);
+
+  if (config.enabled) {
+    scheduleNextAutoCheckin();
+  } else if (autoCheckinTimer) {
+    clearTimeout(autoCheckinTimer);
+    autoCheckinTimer = null;
+  }
+
+  res.json({ success: true, config });
+});
+
+app.post('/api/auto-checkin/trigger', async (req, res) => {
+  try {
+    const result = await executeAutoCheckin();
+    res.json({ success: true, ...result });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ==================== 自动清理 ====================
+const CLEANUP_FILE = path.join(DATA_DIR, 'cleanup-config.json');
+let cleanupTimer = null;
+
+function loadCleanupConfig() {
+  try {
+    if (fs.existsSync(CLEANUP_FILE)) {
+      return JSON.parse(fs.readFileSync(CLEANUP_FILE, 'utf-8'));
+    }
+  } catch (e) {
+    console.error('加载清理配置失败:', e);
+  }
+  return {
+    enabled: false,
+    scheduleTime: '03:00',
+    tasks: {
+      logs: { enabled: true, maxAgeDays: 30 },
+      usageRecords: { enabled: false, maxAgeDays: 90 },
+      checkinHistory: { enabled: true, maxAgeDays: 30 }
+    },
+    lastRun: null,
+    lastResult: null
+  };
+}
+
+function saveCleanupConfig(config) {
+  fs.writeFileSync(CLEANUP_FILE, JSON.stringify(config, null, 2), 'utf-8');
+}
+
+async function executeCleanup() {
+  const config = loadCleanupConfig();
+  const result = { logs: 0, usageRecords: 0, checkinHistory: 0, errors: [] };
+
+  const cutoffDate = new Date();
+  cutoffDate.setDate(cutoffDate.getDate() - 30);
+
+  // 清理日志文件
+  if (config.tasks.logs?.enabled) {
+    const maxDays = config.tasks.logs.maxAgeDays || 30;
+    const logCutoff = new Date();
+    logCutoff.setDate(logCutoff.getDate() - maxDays);
+
+    try {
+      const logFiles = ['server.log', 'server-error.log'];
+      for (const logFile of logFiles) {
+        const logPath = path.join(DATA_DIR, logFile);
+        if (fs.existsSync(logPath)) {
+          const stat = fs.statSync(logPath);
+          if (stat.mtime < logCutoff) {
+            // 不删除日志文件，只清空内容
+            fs.writeFileSync(logPath, '');
+            result.logs++;
+          }
+        }
+      }
+    } catch (e) {
+      result.errors.push(`日志清理失败: ${e.message}`);
+    }
+  }
+
+  // 清理使用记录
+  if (config.tasks.usageRecords?.enabled) {
+    const maxDays = config.tasks.usageRecords.maxAgeDays || 90;
+    try {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - maxDays);
+      const cutoffStr = cutoff.toISOString();
+
+      const deleteResult = usageDb.db.prepare(
+        'DELETE FROM usage_records WHERE created_at < ?'
+      ).run(cutoffStr);
+      result.usageRecords = deleteResult.changes;
+    } catch (e) {
+      result.errors.push(`使用记录清理失败: ${e.message}`);
+    }
+  }
+
+  // 清理签到历史（超过 maxDays 天的签到记录）
+  if (config.tasks.checkinHistory?.enabled) {
+    const maxDays = config.tasks.checkinHistory.maxAgeDays || 30;
+    try {
+      const status = loadStatus();
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - maxDays);
+      const cutoffStr = cutoff.toISOString();
+
+      let cleaned = 0;
+      for (const [siteName, checkinData] of Object.entries(status.checkins)) {
+        if (checkinData.time && new Date(checkinData.time) < cutoff) {
+          delete status.checkins[siteName];
+          cleaned++;
+        }
+      }
+      if (cleaned > 0) {
+        saveStatus(status);
+      }
+      result.checkinHistory = cleaned;
+    } catch (e) {
+      result.errors.push(`签到历史清理失败: ${e.message}`);
+    }
+  }
+
+  config.lastRun = new Date().toISOString();
+  config.lastResult = result;
+  saveCleanupConfig(config);
+
+  console.log('[Cleanup] 自动清理完成:', result);
+  return result;
+}
+
+function scheduleNextCleanup() {
+  if (cleanupTimer) {
+    clearTimeout(cleanupTimer);
+    cleanupTimer = null;
+  }
+
+  const config = loadCleanupConfig();
+  if (!config.enabled) return;
+
+  const [hours, minutes] = config.scheduleTime.split(':').map(Number);
+  const now = new Date();
+  const scheduled = new Date(now);
+  scheduled.setHours(hours, minutes, 0, 0);
+
+  if (scheduled <= now) {
+    scheduled.setDate(scheduled.getDate() + 1);
+  }
+
+  const delay = scheduled - now;
+  console.log(`[Cleanup] 下次清理时间: ${scheduled.toLocaleString()} (${Math.round(delay / 60000)} 分钟后)`);
+
+  cleanupTimer = setTimeout(async () => {
+    cleanupTimer = null;
+    await executeCleanup();
+    scheduleNextCleanup();
+  }, delay);
+}
+
+function startCleanupScheduler() {
+  const config = loadCleanupConfig();
+  if (config.enabled) {
+    scheduleNextCleanup();
+  }
+}
+
+app.get('/api/cleanup/config', (req, res) => {
+  const config = loadCleanupConfig();
+  res.json(config);
+});
+
+app.post('/api/cleanup/config', (req, res) => {
+  const config = { ...loadCleanupConfig(), ...req.body };
+  saveCleanupConfig(config);
+
+  if (config.enabled) {
+    scheduleNextCleanup();
+  } else if (cleanupTimer) {
+    clearTimeout(cleanupTimer);
+    cleanupTimer = null;
+  }
+
+  res.json({ success: true, config });
+});
+
+app.post('/api/cleanup/execute', async (req, res) => {
+  try {
+    const result = await executeCleanup();
+    res.json({ success: true, result });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ==================== 备份/恢复 ====================
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');
+
+function ensureBackupDir() {
+  if (!fs.existsSync(BACKUP_DIR)) {
+    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  }
+}
+
+function generateBackupChecksum(data) {
+  const crypto = require('crypto');
+  return crypto.createHash('sha256').update(JSON.stringify(data)).digest('hex');
+}
+
+function createBackup() {
+  ensureBackupDir();
+
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const filename = `backup-${timestamp}.json`;
+
+  const backupData = {
+    version: '1.0',
+    createdAt: new Date().toISOString(),
+    data: {
+      settings: loadSettings() || {},
+      managedSites: loadManagedSites(),
+      autoCheckinConfig: loadAutoCheckinConfig(),
+      cleanupConfig: loadCleanupConfig(),
+      modelPricing: usageDb.getModelPricing(),
+      checkinStatus: loadStatus()
+    }
+  };
+
+  backupData.checksum = generateBackupChecksum(backupData.data);
+
+  const filePath = path.join(BACKUP_DIR, filename);
+  fs.writeFileSync(filePath, JSON.stringify(backupData, null, 2), 'utf-8');
+
+  return { filename, path: filePath, size: fs.statSync(filePath).size };
+}
+
+function listBackups() {
+  ensureBackupDir();
+
+  const files = fs.readdirSync(BACKUP_DIR)
+    .filter(f => f.startsWith('backup-') && f.endsWith('.json'))
+    .map(f => {
+      const filePath = path.join(BACKUP_DIR, f);
+      const stat = fs.statSync(filePath);
+      return {
+        filename: f,
+        size: stat.size,
+        createdAt: stat.birthtime.toISOString()
+      };
+    })
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  return files;
+}
+
+function restoreBackup(filename) {
+  const filePath = path.join(BACKUP_DIR, filename);
+  if (!fs.existsSync(filePath)) {
+    throw new Error('备份文件不存在');
+  }
+
+  const backupData = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+
+  // 验证校验和
+  const checksum = generateBackupChecksum(backupData.data);
+  if (checksum !== backupData.checksum) {
+    throw new Error('备份文件校验失败，文件可能已损坏');
+  }
+
+  // 恢复数据
+  if (backupData.data.settings && Object.keys(backupData.data.settings).length > 0) {
+    saveSettings(backupData.data.settings);
+  }
+
+  if (backupData.data.managedSites) {
+    saveManagedSites(backupData.data.managedSites);
+  }
+
+  if (backupData.data.autoCheckinConfig) {
+    saveAutoCheckinConfig(backupData.data.autoCheckinConfig);
+  }
+
+  if (backupData.data.cleanupConfig) {
+    saveCleanupConfig(backupData.data.cleanupConfig);
+  }
+
+  if (backupData.data.modelPricing) {
+    for (const [model, pricing] of Object.entries(backupData.data.modelPricing)) {
+      usageDb.upsertModelPricing(model, pricing.inputPrice || 0, pricing.outputPrice || 0);
+    }
+  }
+
+  if (backupData.data.checkinStatus) {
+    saveStatus(backupData.data.checkinStatus);
+  }
+
+  return { success: true, restoredAt: new Date().toISOString() };
+}
+
+app.post('/api/backup/create', (req, res) => {
+  try {
+    const result = createBackup();
+    res.json({ success: true, ...result });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.get('/api/backup/list', (req, res) => {
+  try {
+    const backups = listBackups();
+    res.json(backups);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.get('/api/backup/download/:filename', (req, res) => {
+  try {
+    const { filename } = req.params;
+    const filePath = path.join(BACKUP_DIR, filename);
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ error: '备份文件不存在' });
+    }
+
+    res.download(filePath);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/backup/restore', (req, res) => {
+  try {
+    const { filename } = req.body;
+    if (!filename) {
+      return res.status(400).json({ error: '未指定备份文件名' });
+    }
+    const result = restoreBackup(filename);
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.delete('/api/backup/:filename', (req, res) => {
+  try {
+    const { filename } = req.params;
+    const filePath = path.join(BACKUP_DIR, filename);
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ error: '备份文件不存在' });
+    }
+
+    fs.unlinkSync(filePath);
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // 开发模式：代理到 Vite 开发服务器
 if (DEV_MODE) {
   console.log('开发模式：代理前端请求到 Vite (localhost:5173)');
@@ -1675,7 +2128,13 @@ app.listen(PORT, () => {
   } else {
     console.log('未配置 CLI-Proxy，请访问页面进行初始设置');
   }
-  
+
   // 启动使用记录定时导出
   startUsageExportScheduler();
+
+  // 启动自动签到调度器
+  startAutoCheckinScheduler();
+
+  // 启动自动清理调度器
+  startCleanupScheduler();
 });

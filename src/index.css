@@ -5,16 +5,39 @@
 :root {
   --bg-primary: #ffffff;
   --bg-secondary: #f7f7f8;
+  --bg-tertiary: #efefef;
   --bg-card: #ffffff;
   --border-color: #e5e5e5;
   --text-primary: #0d0d0d;
   --text-secondary: #6e6e80;
   --text-tertiary: #8e8ea0;
+  --text-muted: #acacac;
   --accent: #0d0d0d;
   --accent-hover: #2d2d2d;
   --success: #10a37f;
   --warning: #f59e0b;
   --danger: #ef4444;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="dark"] {
+  --bg-primary: #0d0d0d;
+  --bg-secondary: #171717;
+  --bg-tertiary: #262626;
+  --bg-card: #1a1a1a;
+  --border-color: #2d2d2d;
+  --text-primary: #ffffff;
+  --text-secondary: #a1a1aa;
+  --text-tertiary: #71717a;
+  --text-muted: #525252;
+  --accent: #a855f7;
+  --accent-hover: #9333ea;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.3);
 }
 
 body {

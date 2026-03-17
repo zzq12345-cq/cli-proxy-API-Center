@@ -214,25 +214,25 @@ function ConfigPage() {
   }
 
   const renderForm = (isEditing = false, originalName = '') => (
-    <div className="space-y-6 p-6 bg-[#f7f7f8] rounded-xl border border-[#e5e5e5]">
+    <div className="space-y-6 p-6 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border-color)]">
       <div className="grid md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm text-[#6e6e80] mb-2">站点名称</label>
+          <label className="block text-sm text-[var(--text-secondary)] mb-2">站点名称</label>
           <input
             type="text"
             value={formData.name}
             onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-            className="w-full px-4 py-3 bg-white border border-[#e5e5e5] rounded-lg text-[#0d0d0d] focus:outline-none focus:border-[#0d0d0d]"
+            className="w-full px-4 py-3 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             placeholder="如: my-api"
           />
         </div>
         <div>
-          <label className="block text-sm text-[#6e6e80] mb-2">Base URL</label>
+          <label className="block text-sm text-[var(--text-secondary)] mb-2">Base URL</label>
           <input
             type="text"
             value={formData['base-url']}
             onChange={e => setFormData(prev => ({ ...prev, 'base-url': e.target.value }))}
-            className="w-full px-4 py-3 bg-white border border-[#e5e5e5] rounded-lg text-[#0d0d0d] focus:outline-none focus:border-[#0d0d0d]"
+            className="w-full px-4 py-3 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             placeholder="如: https://api.example.com/v1"
           />
         </div>
@@ -240,7 +240,7 @@ function ConfigPage() {
 
       {/* API Keys */}
       <div>
-        <label className="block text-sm text-[#6e6e80] mb-2">API Keys</label>
+        <label className="block text-sm text-[var(--text-secondary)] mb-2">API Keys</label>
         <div className="space-y-2">
           {formData['api-key-entries'].map((entry, index) => (
             <div key={index} className="flex gap-2">
@@ -248,7 +248,7 @@ function ConfigPage() {
                 type="text"
                 value={entry['api-key']}
                 onChange={e => updateApiKey(index, e.target.value)}
-                className="flex-1 px-4 py-3 bg-white border border-[#e5e5e5] rounded-lg text-[#0d0d0d] font-mono text-sm focus:outline-none focus:border-[#0d0d0d]"
+                className="flex-1 px-4 py-3 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] font-mono text-sm focus:outline-none focus:border-[var(--accent)]"
                 placeholder="sk-..."
               />
               {formData['api-key-entries'].length > 1 && (
@@ -265,7 +265,7 @@ function ConfigPage() {
           ))}
           <button
             onClick={addApiKey}
-            className="text-sm text-[#0d0d0d] hover:underline flex items-center gap-1"
+            className="text-sm text-[var(--text-primary)] hover:underline flex items-center gap-1"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -277,23 +277,23 @@ function ConfigPage() {
 
       {/* Models */}
       <div>
-        <label className="block text-sm text-[#6e6e80] mb-2">模型配置</label>
+        <label className="block text-sm text-[var(--text-secondary)] mb-2">模型配置</label>
         <div className="space-y-2">
           {formData.models.map((model, index) => (
-            <div key={index} className="flex gap-2 items-center p-3 bg-white border border-[#e5e5e5] rounded-lg">
+            <div key={index} className="flex gap-2 items-center p-3 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-lg">
               <div className="flex-1 grid grid-cols-2 gap-2">
                 <input
                   type="text"
                   value={model.name}
                   onChange={e => updateModel(index, 'name', e.target.value)}
-                  className="px-3 py-2 bg-[#f7f7f8] border border-[#e5e5e5] rounded-lg text-[#0d0d0d] text-sm focus:outline-none focus:border-[#0d0d0d]"
+                  className="px-3 py-2 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] text-sm focus:outline-none focus:border-[var(--accent)]"
                   placeholder="模型名称"
                 />
                 <input
                   type="text"
                   value={model.alias || ''}
                   onChange={e => updateModel(index, 'alias', e.target.value)}
-                  className="px-3 py-2 bg-[#f7f7f8] border border-[#e5e5e5] rounded-lg text-[#0d0d0d] text-sm focus:outline-none focus:border-[#0d0d0d]"
+                  className="px-3 py-2 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] text-sm focus:outline-none focus:border-[var(--accent)]"
                   placeholder="别名 (可选)"
                 />
               </div>
@@ -320,11 +320,11 @@ function ConfigPage() {
                 }}
                 onFocus={() => setShowNameSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowNameSuggestions(false), 150)}
-                className="w-full px-3 py-2 bg-white border border-[#e5e5e5] rounded-lg text-[#0d0d0d] text-sm focus:outline-none focus:border-[#0d0d0d]"
+                className="w-full px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] text-sm focus:outline-none focus:border-[var(--accent)]"
                 placeholder="新模型名称"
               />
               {showNameSuggestions && getFilteredModels(newModel.name).length > 0 && (
-                <div className="absolute z-10 w-full mt-1 bg-white border border-[#e5e5e5] rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                <div className="absolute z-10 w-full mt-1 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-lg shadow-lg max-h-40 overflow-y-auto">
                   {getFilteredModels(newModel.name).map(m => (
                     <button
                       key={m}
@@ -333,7 +333,7 @@ function ConfigPage() {
                         setNewModel(prev => ({ ...prev, name: m }))
                         setShowNameSuggestions(false)
                       }}
-                      className="w-full px-3 py-2 text-left text-sm text-[#0d0d0d] hover:bg-[#f7f7f8] truncate"
+                      className="w-full px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] truncate"
                     >
                       {m}
                     </button>
@@ -351,11 +351,11 @@ function ConfigPage() {
                 }}
                 onFocus={() => setShowAliasSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowAliasSuggestions(false), 150)}
-                className="w-full px-3 py-2 bg-white border border-[#e5e5e5] rounded-lg text-[#0d0d0d] text-sm focus:outline-none focus:border-[#0d0d0d]"
+                className="w-full px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-lg text-[var(--text-primary)] text-sm focus:outline-none focus:border-[var(--accent)]"
                 placeholder="别名 (可选)"
               />
               {showAliasSuggestions && getFilteredModels(newModel.alias).length > 0 && (
-                <div className="absolute z-10 w-full mt-1 bg-white border border-[#e5e5e5] rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                <div className="absolute z-10 w-full mt-1 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-lg shadow-lg max-h-40 overflow-y-auto">
                   {getFilteredModels(newModel.alias).map(m => (
                     <button
                       key={m}
@@ -364,7 +364,7 @@ function ConfigPage() {
                         setNewModel(prev => ({ ...prev, alias: m }))
                         setShowAliasSuggestions(false)
                       }}
-                      className="w-full px-3 py-2 text-left text-sm text-[#0d0d0d] hover:bg-[#f7f7f8] truncate"
+                      className="w-full px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] truncate"
                     >
                       {m}
                     </button>
@@ -374,7 +374,7 @@ function ConfigPage() {
             </div>
             <button
               onClick={addModel}
-              className="px-4 py-2 bg-[#f7f7f8] text-[#0d0d0d] border border-[#e5e5e5] rounded-lg hover:bg-[#e5e5e5] transition-colors"
+              className="px-4 py-2 bg-[var(--bg-secondary)] text-[var(--text-primary)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-tertiary)] transition-colors"
             >
               添加
             </button>
@@ -389,13 +389,13 @@ function ConfigPage() {
           <>
             <button
               onClick={() => handleUpdateSite(originalName)}
-              className="flex-1 px-6 py-3 bg-[#0d0d0d] text-white rounded-lg font-medium hover:bg-[#2d2d2d] transition-colors"
+              className="flex-1 px-6 py-3 bg-[var(--accent)] text-white rounded-lg font-medium hover:bg-[var(--accent-hover)] transition-colors"
             >
               保存修改
             </button>
             <button
               onClick={() => { setEditingSite(null); resetForm(); }}
-              className="px-6 py-3 text-[#6e6e80] hover:bg-[#f7f7f8] rounded-lg transition-colors"
+              className="px-6 py-3 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] rounded-lg transition-colors"
             >
               取消
             </button>
@@ -404,13 +404,13 @@ function ConfigPage() {
           <>
             <button
               onClick={handleAddSite}
-              className="flex-1 px-6 py-3 bg-[#0d0d0d] text-white rounded-lg font-medium hover:bg-[#2d2d2d] transition-colors"
+              className="flex-1 px-6 py-3 bg-[var(--accent)] text-white rounded-lg font-medium hover:bg-[var(--accent-hover)] transition-colors"
             >
               添加站点
             </button>
             <button
               onClick={() => { setShowAddForm(false); resetForm(); }}
-              className="px-6 py-3 text-[#6e6e80] hover:bg-[#f7f7f8] rounded-lg transition-colors"
+              className="px-6 py-3 text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] rounded-lg transition-colors"
             >
               取消
             </button>
@@ -421,23 +421,23 @@ function ConfigPage() {
   )
 
   return (
-    <div className="min-h-screen py-10 px-6 bg-white">
+    <div className="min-h-screen py-10 px-6 bg-[var(--bg-primary)]">
       <div className="max-w-6xl mx-auto">
         {/* 头部 */}
         <div className="mb-8">
           <Link 
             to="/" 
-            className="text-[#6e6e80] hover:text-[#0d0d0d] flex items-center gap-2 mb-4 transition-colors text-sm"
+            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-2 mb-4 transition-colors text-sm"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
             返回签到中心
           </Link>
-          <h1 className="text-3xl font-semibold text-[#0d0d0d]">
+          <h1 className="text-3xl font-semibold text-[var(--text-primary)]">
             站点配置管理
           </h1>
-          <p className="text-[#6e6e80] mt-2">编辑 cli-proxy config.yaml 中的 openai-compatibility 配置</p>
+          <p className="text-[var(--text-secondary)] mt-2">编辑 cli-proxy config.yaml 中的 openai-compatibility 配置</p>
         </div>
 
 
@@ -454,8 +454,8 @@ function ConfigPage() {
 
         {loading ? (
           <div className="text-center py-20">
-            <div className="inline-block w-8 h-8 border-2 border-[#e5e5e5] border-t-[#0d0d0d] rounded-full animate-spin"></div>
-            <p className="mt-4 text-[#6e6e80]">加载中...</p>
+            <div className="inline-block w-8 h-8 border-2 border-[var(--border-color)] border-t-[var(--accent)] rounded-full animate-spin"></div>
+            <p className="mt-4 text-[var(--text-secondary)]">加载中...</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -463,7 +463,7 @@ function ConfigPage() {
             {!showAddForm && !editingSite && (
               <button
                 onClick={() => { setShowAddForm(true); resetForm(); }}
-                className="w-full p-5 border-2 border-dashed border-[#e5e5e5] rounded-xl text-[#6e6e80] hover:border-[#0d0d0d] hover:text-[#0d0d0d] transition-colors flex items-center justify-center gap-2"
+                className="w-full p-5 border-2 border-dashed border-[var(--border-color)] rounded-xl text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] transition-colors flex items-center justify-center gap-2"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -477,7 +477,7 @@ function ConfigPage() {
 
             {/* 站点列表 */}
             {sites.map(site => (
-              <div key={site.name} className="border border-[#e5e5e5] rounded-xl overflow-hidden">
+              <div key={site.name} className="border border-[var(--border-color)] rounded-xl overflow-hidden">
                 {editingSite === site.name ? (
                   <div className="p-6">
                     {renderForm(true, site.name)}
@@ -486,13 +486,13 @@ function ConfigPage() {
                   <div className="p-6">
                     <div className="flex items-start justify-between mb-4">
                       <div>
-                        <h3 className="text-lg font-semibold text-[#0d0d0d]">{site.name}</h3>
-                        <p className="text-[#6e6e80] text-sm mt-1 font-mono">{site['base-url']}</p>
+                        <h3 className="text-lg font-semibold text-[var(--text-primary)]">{site.name}</h3>
+                        <p className="text-[var(--text-secondary)] text-sm mt-1 font-mono">{site['base-url']}</p>
                       </div>
                       <div className="flex gap-2">
                         <button
                           onClick={() => startEditing(site)}
-                          className="px-3 py-1.5 text-sm text-[#0d0d0d] hover:bg-[#f7f7f8] rounded-lg transition-colors flex items-center gap-1.5"
+                          className="px-3 py-1.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] rounded-lg transition-colors flex items-center gap-1.5"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -513,8 +513,8 @@ function ConfigPage() {
 
                     <div className="grid md:grid-cols-2 gap-4">
                       {/* API Keys */}
-                      <div className="p-4 bg-[#f7f7f8] rounded-lg">
-                        <h4 className="text-sm text-[#6e6e80] mb-2 flex items-center gap-2">
+                      <div className="p-4 bg-[var(--bg-secondary)] rounded-lg">
+                        <h4 className="text-sm text-[var(--text-secondary)] mb-2 flex items-center gap-2">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                           </svg>
@@ -522,7 +522,7 @@ function ConfigPage() {
                         </h4>
                         <div className="space-y-1">
                           {(site['api-key-entries'] || []).map((entry, i) => (
-                            <p key={i} className="text-xs text-[#8e8ea0] font-mono truncate">
+                            <p key={i} className="text-xs text-[var(--text-tertiary)] font-mono truncate">
                               {entry['api-key'] ? `${entry['api-key'].slice(0, 10)}...${entry['api-key'].slice(-4)}` : '(空)'}
                             </p>
                           ))}
@@ -530,8 +530,8 @@ function ConfigPage() {
                       </div>
 
                       {/* Models */}
-                      <div className="p-4 bg-[#f7f7f8] rounded-lg">
-                        <h4 className="text-sm text-[#6e6e80] mb-2 flex items-center gap-2">
+                      <div className="p-4 bg-[var(--bg-secondary)] rounded-lg">
+                        <h4 className="text-sm text-[var(--text-secondary)] mb-2 flex items-center gap-2">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                           </svg>
@@ -539,13 +539,13 @@ function ConfigPage() {
                         </h4>
                         <div className="space-y-1 max-h-24 overflow-y-auto">
                           {(site.models || []).map((model, i) => (
-                            <p key={i} className="text-xs text-[#0d0d0d]">
+                            <p key={i} className="text-xs text-[var(--text-primary)]">
                               {model.name}
-                              {model.alias && <span className="text-[#8e8ea0]"> → {model.alias}</span>}
+                              {model.alias && <span className="text-[var(--text-tertiary)]"> → {model.alias}</span>}
                             </p>
                           ))}
                           {(!site.models || site.models.length === 0) && (
-                            <p className="text-xs text-[#8e8ea0]">暂无模型配置</p>
+                            <p className="text-xs text-[var(--text-tertiary)]">暂无模型配置</p>
                           )}
                         </div>
                       </div>

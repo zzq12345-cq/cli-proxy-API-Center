@@ -7,6 +7,7 @@ import CheckinPage from './pages/CheckinPage.jsx'
 import SetupPage from './pages/SetupPage.jsx'
 import CodexPage from './pages/CodexPage.jsx'
 import OpenCodePage from './pages/OpenCodePage.jsx'
+import { ThemeProvider } from './contexts/ThemeContext.jsx'
 import './index.css'
 
 function mapSettingsResponse(data) {
@@ -39,8 +40,8 @@ function Root() {
 
   if (configured === null) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="w-8 h-8 border-2 border-[#e5e5e5] border-t-[#0d0d0d] rounded-full animate-spin"></div>
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)]">
+        <div className="w-8 h-8 border-2 border-[var(--border-color)] border-t-[var(--accent)] rounded-full animate-spin"></div>
       </div>
     )
   }
@@ -81,7 +82,7 @@ function Root() {
         <footer className="py-4 text-center">
           <button
             onClick={() => setShowSetup(true)}
-            className="text-xs text-[#acacac] hover:text-[#6e6e80] transition-colors"
+            className="text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
           >
             重新设置
           </button>
@@ -93,6 +94,8 @@ function Root() {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <Root />
+    <ThemeProvider>
+      <Root />
+    </ThemeProvider>
   </React.StrictMode>,
 )
