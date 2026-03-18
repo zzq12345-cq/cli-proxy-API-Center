@@ -7,6 +7,7 @@ import CheckinPage from './pages/CheckinPage.jsx'
 import SetupPage from './pages/SetupPage.jsx'
 import CodexPage from './pages/CodexPage.jsx'
 import OpenCodePage from './pages/OpenCodePage.jsx'
+import AnalyticsPage from './pages/AnalyticsPage.jsx'
 import { ThemeProvider } from './contexts/ThemeContext.jsx'
 import './index.css'
 
@@ -74,6 +75,7 @@ function Root() {
             <Route path="/config" element={<ConfigPage />} />
             <Route path="/checkin" element={<CheckinPage />} />
             <Route path="/codex" element={<CodexPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
             {currentSettings?.openCodeConfigPath && (
               <Route path="/opencode" element={<OpenCodePage />} />
             )}

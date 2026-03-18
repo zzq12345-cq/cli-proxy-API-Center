@@ -268,19 +268,19 @@ function OpenCodePage() {
 
         {/* 状态提示 */}
         {error && (
-          <div className="mb-4 px-4 py-3 bg-[#fef2f2] border border-[#fecaca] rounded-lg text-sm text-[#ef4444] flex items-center justify-between">
+          <div className="mb-4 px-4 py-3 bg-[var(--danger)]/10 border border-[var(--danger)]/30 rounded-xl text-sm text-[var(--danger)] flex items-center justify-between">
             {error}
-            <button onClick={() => setError('')} className="text-[#ef4444] hover:text-[#dc2626]">✕</button>
+            <button onClick={() => setError('')} className="text-[var(--danger)] hover:text-[var(--danger)]/70">✕</button>
           </div>
         )}
         {success && (
-          <div className="mb-4 px-4 py-3 bg-[#f0fdf4] border border-[#bbf7d0] rounded-lg text-sm text-[#10a37f]">{success}</div>
+          <div className="mb-4 px-4 py-3 bg-[var(--success)]/10 border border-[var(--success)]/30 rounded-xl text-sm text-[var(--success)]">{success}</div>
         )}
 
         {/* Oh My OpenCode */}
         {ohMyConfig && (
           <div className="mb-6">
-            <div className="border border-[var(--border-color)] rounded-xl overflow-hidden">
+            <div className="xianxia-shell overflow-hidden rounded-[28px]">
               <div
                 className="flex items-center justify-between px-6 py-4 cursor-pointer hover:bg-[var(--bg-secondary)] transition-colors"
                 onClick={() => setOhMyExpanded(!ohMyExpanded)}
@@ -289,15 +289,15 @@ function OpenCodePage() {
                   <svg className={`w-4 h-4 text-[var(--text-secondary)] transition-transform ${ohMyExpanded ? 'rotate-90' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
-                  <h2 className="text-lg font-semibold text-[var(--text-primary)]">Oh My OpenCode</h2>
-                  <span className="px-2 py-0.5 text-[10px] font-medium rounded bg-[#f0f0f0] text-[var(--text-secondary)]">
+                  <h2 className="xianxia-title text-lg">Oh My OpenCode</h2>
+                  <span className="xianxia-chip rounded-full px-2 py-0.5 text-[10px] font-medium">
                     {Object.keys(ohMyConfig.agents || {}).length} agents · {Object.keys(ohMyConfig.categories || {}).length} categories
                   </span>
                 </div>
               </div>
 
               {ohMyExpanded && (
-                <div className="border-t border-[var(--border-color)]">
+                <div className="border-t border-[var(--paper-border)]">
                   {/* Agents */}
                   <div className="px-6 py-4">
                     <div className="flex items-center justify-between mb-3">
@@ -308,11 +308,11 @@ function OpenCodePage() {
                       </button>
                     </div>
                     {showAddAgent && (
-                      <div className="flex items-center gap-2 mb-3 p-3 bg-[#fafafa] rounded-lg border border-[var(--border-color)]">
+                      <div className="flex items-center gap-2 mb-3 p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--paper-border)]">
                         <input type="text" value={ohMyNewAgent.name} onChange={e => setOhMyNewAgent(f => ({ ...f, name: e.target.value }))}
-                          placeholder="Agent 名称" className="w-40 px-3 py-2 text-sm border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[#0d0d0d]" />
+                          placeholder="Agent 名称" className="w-40 px-3 py-2 text-sm border border-[var(--paper-border)] rounded-xl bg-[var(--bg-primary)] focus:outline-none focus:border-[var(--accent)]" />
                         <select value={ohMyNewAgent.model} onChange={e => setOhMyNewAgent(f => ({ ...f, model: e.target.value }))}
-                          className="flex-1 px-3 py-2 text-sm border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[#0d0d0d] bg-[var(--bg-primary)]">
+                          className="flex-1 px-3 py-2 text-sm border border-[var(--paper-border)] rounded-xl bg-[var(--bg-primary)] focus:outline-none focus:border-[var(--accent)]">
                           <option value="">选择模型</option>
                           {modelOptions.map(m => <option key={m} value={m}>{m}</option>)}
                         </select>
@@ -324,8 +324,8 @@ function OpenCodePage() {
                           saveOhMy(c)
                           setOhMyNewAgent({ name: '', model: '' })
                           setShowAddAgent(false)
-                        }} className="px-4 py-2 text-sm font-medium text-white bg-[var(--accent)] rounded-lg hover:bg-[var(--accent-hover)]">添加</button>
-                        <button onClick={() => setShowAddAgent(false)} className="px-4 py-2 text-sm text-[var(--text-secondary)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-secondary)]">取消</button>
+                        }} className="xianxia-primary-button px-4 py-2 text-sm font-medium rounded-xl">添加</button>
+                        <button onClick={() => setShowAddAgent(false)} className="xianxia-ghost-button px-4 py-2 text-sm rounded-xl">取消</button>
                       </div>
                     )}
                     <div className="space-y-1">
@@ -552,7 +552,7 @@ function OpenCodePage() {
                                 type="number"
                                 value={newModelForm.context}
                                 onChange={e => setNewModelForm(f => ({ ...f, context: e.target.value }))}
-                                className="w-full px-3 py-2 text-sm border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[#0d0d0d]"
+                                className="w-full px-3 py-2 text-sm border border-[var(--paper-border)] rounded-xl bg-[var(--bg-primary)] focus:outline-none focus:border-[var(--accent)]"
                               />
                             </div>
                             <div>
@@ -561,7 +561,7 @@ function OpenCodePage() {
                                 type="number"
                                 value={newModelForm.output}
                                 onChange={e => setNewModelForm(f => ({ ...f, output: e.target.value }))}
-                                className="w-full px-3 py-2 text-sm border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[#0d0d0d]"
+                                className="w-full px-3 py-2 text-sm border border-[var(--paper-border)] rounded-xl bg-[var(--bg-primary)] focus:outline-none focus:border-[var(--accent)]"
                               />
                             </div>
                           </div>
@@ -612,23 +612,23 @@ function OpenCodePage() {
                           <div className="flex gap-2">
                             <button
                               onClick={() => handleAddModel(provKey)}
-                              className="px-4 py-2 text-sm font-medium text-white bg-[var(--accent)] rounded-lg hover:bg-[var(--accent-hover)]"
+                              className="xianxia-primary-button px-4 py-2 text-sm font-medium rounded-xl"
                             >
                               添加
                             </button>
                             <button
                               onClick={() => setShowAddModel(null)}
-                              className="px-4 py-2 text-sm text-[var(--text-secondary)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-secondary)]"
+                              className="xianxia-ghost-button px-4 py-2 text-sm rounded-xl"
                             >
                               取消
                             </button>
                           </div>
                         </div>
                       ) : (
-                        <div className="px-6 py-3 border-t border-[var(--border-color)]">
+                        <div className="px-6 py-3 border-t border-[var(--paper-border)]">
                           <button
                             onClick={() => setShowAddModel(provKey)}
-                            className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors"
+                            className="text-sm text-[var(--accent)] hover:text-[var(--accent-hover)] inline-flex items-center gap-1 transition-colors"
                           >
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -647,9 +647,9 @@ function OpenCodePage() {
 
         {/* 添加提供商弹窗 */}
         {showAddProvider && (
-          <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50" onClick={() => setShowAddProvider(false)}>
-            <div className="bg-[var(--bg-primary)] rounded-xl p-6 w-full max-w-md shadow-xl" onClick={e => e.stopPropagation()}>
-              <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-4">添加提供商</h3>
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowAddProvider(false)}>
+            <div className="xianxia-modal p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
+              <h3 className="xianxia-title text-lg text-[var(--text-primary)] mb-4">添加提供商</h3>
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs text-[var(--text-secondary)] mb-1">提供商名称（唯一标识）</label>
@@ -657,7 +657,7 @@ function OpenCodePage() {
                     type="text"
                     value={newProviderForm.key}
                     onChange={e => setNewProviderForm(f => ({ ...f, key: e.target.value }))}
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[#0d0d0d]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--paper-border)] rounded-xl bg-[var(--bg-secondary)] focus:outline-none focus:border-[var(--accent)]"
                     placeholder="如 cpa, openai, deepseek"
                   />
                 </div>
@@ -667,7 +667,7 @@ function OpenCodePage() {
                     type="text"
                     value={newProviderForm.npm}
                     onChange={e => setNewProviderForm(f => ({ ...f, npm: e.target.value }))}
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[#0d0d0d]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--paper-border)] rounded-xl bg-[var(--bg-secondary)] focus:outline-none focus:border-[var(--accent)]"
                     placeholder="@ai-sdk/openai-compatible"
                   />
                 </div>
@@ -677,7 +677,7 @@ function OpenCodePage() {
                     type="text"
                     value={newProviderForm.baseURL}
                     onChange={e => setNewProviderForm(f => ({ ...f, baseURL: e.target.value }))}
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[#0d0d0d]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--paper-border)] rounded-xl bg-[var(--bg-secondary)] focus:outline-none focus:border-[var(--accent)]"
                     placeholder="http://localhost:8317/v1"
                   />
                 </div>
@@ -687,7 +687,7 @@ function OpenCodePage() {
                     type="text"
                     value={newProviderForm.apiKey}
                     onChange={e => setNewProviderForm(f => ({ ...f, apiKey: e.target.value }))}
-                    className="w-full px-3 py-2 text-sm border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[#0d0d0d]"
+                    className="w-full px-3 py-2 text-sm border border-[var(--paper-border)] rounded-xl bg-[var(--bg-secondary)] focus:outline-none focus:border-[var(--accent)]"
                     placeholder="sk-..."
                   />
                 </div>
@@ -695,13 +695,13 @@ function OpenCodePage() {
               <div className="flex gap-2 mt-5">
                 <button
                   onClick={handleAddProvider}
-                  className="flex-1 py-2 text-sm font-medium text-white bg-[var(--accent)] rounded-lg hover:bg-[var(--accent-hover)]"
+                  className="xianxia-primary-button flex-1 py-2 text-sm font-medium rounded-xl"
                 >
                   添加
                 </button>
                 <button
                   onClick={() => setShowAddProvider(false)}
-                  className="flex-1 py-2 text-sm text-[var(--text-secondary)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-secondary)]"
+                  className="xianxia-ghost-button flex-1 py-2 text-sm rounded-xl"
                 >
                   取消
                 </button>
@@ -805,22 +805,22 @@ function ModelRow({ modelKey, modelData, isEditing, onEdit, onCancelEdit, onSave
 
   if (isEditing && form) {
     return (
-      <div className="px-6 py-4 bg-[#fafafa] border-t border-[var(--border-color)]">
+      <div className="px-6 py-4 bg-[var(--bg-secondary)] border-t border-[var(--paper-border)]">
         <div className="grid grid-cols-3 gap-3 mb-3">
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1">模型名称</label>
             <input type="text" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-              className="w-full px-3 py-2 text-sm border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[#0d0d0d]" />
+              className="w-full px-3 py-2 text-sm border border-[var(--paper-border)] rounded-xl bg-[var(--bg-primary)] focus:outline-none focus:border-[var(--accent)]" />
           </div>
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1">上下文限制</label>
             <input type="number" value={form.context} onChange={e => setForm(f => ({ ...f, context: e.target.value }))}
-              className="w-full px-3 py-2 text-sm border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[#0d0d0d]" />
+              className="w-full px-3 py-2 text-sm border border-[var(--paper-border)] rounded-xl bg-[var(--bg-primary)] focus:outline-none focus:border-[var(--accent)]" />
           </div>
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1">输出限制</label>
             <input type="number" value={form.output} onChange={e => setForm(f => ({ ...f, output: e.target.value }))}
-              className="w-full px-3 py-2 text-sm border border-[var(--border-color)] rounded-lg focus:outline-none focus:border-[#0d0d0d]" />
+              className="w-full px-3 py-2 text-sm border border-[var(--paper-border)] rounded-xl bg-[var(--bg-primary)] focus:outline-none focus:border-[var(--accent)]" />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4 mb-4">
@@ -831,7 +831,7 @@ function ModelRow({ modelKey, modelData, isEditing, onEdit, onCancelEdit, onSave
                 <label key={m} className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer select-none">
                   <input type="checkbox" checked={form.inputMods.includes(m)}
                     onChange={e => setForm(f => ({ ...f, inputMods: e.target.checked ? [...f.inputMods, m] : f.inputMods.filter(x => x !== m) }))}
-                    className="w-4 h-4 accent-[#0d0d0d]" />
+                    className="w-4 h-4 accent-[var(--accent)]" />
                   {m}
                 </label>
               ))}
@@ -844,7 +844,7 @@ function ModelRow({ modelKey, modelData, isEditing, onEdit, onCancelEdit, onSave
                 <label key={m} className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer select-none">
                   <input type="checkbox" checked={form.outputMods.includes(m)}
                     onChange={e => setForm(f => ({ ...f, outputMods: e.target.checked ? [...f.outputMods, m] : f.outputMods.filter(x => x !== m) }))}
-                    className="w-4 h-4 accent-[#0d0d0d]" />
+                    className="w-4 h-4 accent-[var(--accent)]" />
                   {m}
                 </label>
               ))}
@@ -853,7 +853,7 @@ function ModelRow({ modelKey, modelData, isEditing, onEdit, onCancelEdit, onSave
         </div>
         <div className="mb-4">
           <label className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer select-none">
-            <input type="checkbox" checked={form.attachment} onChange={e => setForm(f => ({ ...f, attachment: e.target.checked }))} className="w-4 h-4 accent-[#0d0d0d]" />
+            <input type="checkbox" checked={form.attachment} onChange={e => setForm(f => ({ ...f, attachment: e.target.checked }))} className="w-4 h-4 accent-[var(--accent)]" />
             允许附件
           </label>
         </div>
@@ -863,27 +863,27 @@ function ModelRow({ modelKey, modelData, isEditing, onEdit, onCancelEdit, onSave
             <label className="block text-xs text-[var(--text-secondary)] mb-2">Variants</label>
             <div className="space-y-2">
               {form.variants.map((v, idx) => (
-                <div key={idx} className="flex items-center gap-2 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-lg px-3 py-2">
+                <div key={idx} className="flex items-center gap-2 bg-[var(--bg-primary)] border border-[var(--paper-border)] rounded-xl px-3 py-2">
                   <input type="text" value={v.name} onChange={e => updateVariant(idx, 'name', e.target.value)}
-                    placeholder="名称" className="w-24 px-2 py-1.5 text-xs border border-[var(--border-color)] rounded-md focus:outline-none focus:border-[#0d0d0d]" />
+                    placeholder="名称" className="w-24 px-2 py-1.5 text-xs border border-[var(--paper-border)] rounded-lg bg-[var(--bg-secondary)] focus:outline-none focus:border-[var(--accent)]" />
                   {v.type !== 'raw' && (
                     <select value={v.type} onChange={e => updateVariant(idx, 'type', e.target.value)}
-                      className="px-2 py-1.5 text-xs border border-[var(--border-color)] rounded-md focus:outline-none focus:border-[#0d0d0d] bg-[var(--bg-primary)]">
+                      className="px-2 py-1.5 text-xs border border-[var(--paper-border)] rounded-lg bg-[var(--bg-secondary)] focus:outline-none focus:border-[var(--accent)]">
                       {VARIANT_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                     </select>
                   )}
                   {v.type === 'thinkingBudget' && (
                     <input type="number" value={v.value} onChange={e => updateVariant(idx, 'value', e.target.value)}
-                      placeholder="Token 数" className="w-28 px-2 py-1.5 text-xs border border-[var(--border-color)] rounded-md focus:outline-none focus:border-[#0d0d0d]" />
+                      placeholder="Token 数" className="w-28 px-2 py-1.5 text-xs border border-[var(--paper-border)] rounded-lg bg-[var(--bg-secondary)] focus:outline-none focus:border-[var(--accent)]" />
                   )}
                   {v.type === 'thinkingLevel' && (
                     <input type="text" value={v.value} onChange={e => updateVariant(idx, 'value', e.target.value)}
-                      placeholder="如 low, medium, high" className="w-36 px-2 py-1.5 text-xs border border-[var(--border-color)] rounded-md focus:outline-none focus:border-[#0d0d0d]" />
+                      placeholder="如 low, medium, high" className="w-36 px-2 py-1.5 text-xs border border-[var(--paper-border)] rounded-lg bg-[var(--bg-secondary)] focus:outline-none focus:border-[var(--accent)]" />
                   )}
                   {v.type === 'raw' && (
-                    <span className="text-[10px] text-[#acacac]">自定义配置（保持不变）</span>
+                    <span className="text-[10px] text-[var(--text-tertiary)]">自定义配置（保持不变）</span>
                   )}
-                  <button onClick={() => removeVariant(idx)} className="ml-auto p-1 text-[#acacac] hover:text-[#ef4444] transition-colors" title="删除">
+                  <button onClick={() => removeVariant(idx)} className="ml-auto p-1 text-[var(--text-tertiary)] hover:text-[var(--danger)] transition-colors" title="删除">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -894,9 +894,9 @@ function ModelRow({ modelKey, modelData, isEditing, onEdit, onCancelEdit, onSave
           </div>
         )}
         <div className="flex gap-2 pt-1">
-          <button onClick={handleSave} className="px-4 py-1.5 text-sm font-medium text-white bg-[var(--accent)] rounded-lg hover:bg-[var(--accent-hover)] transition-colors">保存</button>
-          <button onClick={onCancelEdit} className="px-4 py-1.5 text-sm text-[var(--text-secondary)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-secondary)] transition-colors">取消</button>
-          <button onClick={addVariant} className="px-4 py-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">+ Variant</button>
+          <button onClick={handleSave} className="xianxia-primary-button px-4 py-1.5 text-sm font-medium rounded-xl">保存</button>
+          <button onClick={onCancelEdit} className="xianxia-ghost-button px-4 py-1.5 text-sm rounded-xl">取消</button>
+          <button onClick={addVariant} className="px-4 py-1.5 text-sm text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors">+ Variant</button>
         </div>
       </div>
     )
@@ -907,36 +907,36 @@ function ModelRow({ modelKey, modelData, isEditing, onEdit, onCancelEdit, onSave
   const hasVariants = modelData.variants && Object.keys(modelData.variants).length > 0
 
   return (
-    <div className="px-6 py-3 flex items-center justify-between hover:bg-[var(--bg-secondary)] transition-colors group">
+    <div className="px-6 py-3 flex items-center justify-between hover:bg-[var(--bg-secondary)] transition-colors group border-t border-[var(--paper-border)]">
       <div className="flex items-center gap-3 min-w-0">
         <span className="text-sm font-medium text-[var(--text-primary)]">{modelData.name || modelKey}</span>
         {modelData.limit && (
-          <span className="text-[10px] text-[#acacac]">
+          <span className="text-[10px] text-[var(--text-tertiary)]">
             ctx {formatNum(modelData.limit.context)} · out {formatNum(modelData.limit.output)}
           </span>
         )}
         <div className="flex gap-1">
           {inputMods.map(m => (
-            <span key={m} className="px-1.5 py-0.5 text-[10px] rounded bg-[#e8f5e9] text-[#2e7d32]">{m}</span>
+            <span key={m} className="xianxia-chip">{m}</span>
           ))}
           {outputMods.filter(m => !inputMods.includes(m)).map(m => (
-            <span key={m} className="px-1.5 py-0.5 text-[10px] rounded bg-[#e3f2fd] text-[#1565c0]">{m}↑</span>
+            <span key={m} className="xianxia-chip">{m}↑</span>
           ))}
         </div>
         {hasVariants && (
-          <span className="text-[10px] text-[#acacac]">{Object.keys(modelData.variants).length} variants</span>
+          <span className="xianxia-badge">{Object.keys(modelData.variants).length} variants</span>
         )}
         {modelData.attachment === false && (
-          <span className="px-1.5 py-0.5 text-[10px] rounded bg-[#fef2f2] text-[#ef4444]">无附件</span>
+          <span className="px-1.5 py-0.5 text-[10px] rounded-lg bg-[var(--danger)]/10 text-[var(--danger)]">无附件</span>
         )}
       </div>
       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-        <button onClick={onEdit} className="p-1.5 text-[#acacac] hover:text-[var(--text-primary)] rounded-md hover:bg-[#f0f0f0]" title="编辑">
+        <button onClick={onEdit} className="p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] rounded-lg hover:bg-[var(--bg-tertiary)]" title="编辑">
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
           </svg>
         </button>
-        <button onClick={onDelete} className="p-1.5 text-[#acacac] hover:text-[#ef4444] rounded-md hover:bg-[#fef2f2]" title="删除">
+        <button onClick={onDelete} className="p-1.5 text-[var(--text-tertiary)] hover:text-[var(--danger)] rounded-lg hover:bg-[var(--danger)]/10" title="删除">
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
           </svg>

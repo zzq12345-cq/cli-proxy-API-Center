@@ -148,36 +148,36 @@ function ConfigManager({ onClose, onUpdate }) {
   const updateApiKey = (index, value) => {
     setFormData(prev => ({
       ...prev,
-      'api-key-entries': prev['api-key-entries'].map((entry, i) => 
+      'api-key-entries': prev['api-key-entries'].map((entry, i) =>
         i === index ? { 'api-key': value } : entry
       )
     }))
   }
 
   const renderForm = (isEditing = false, originalName = '') => (
-    <div className="space-y-4 p-4 bg-[#0f0f23] rounded-xl border border-white/10">
+    <div className="space-y-4 rounded-xl bg-[var(--bg-secondary)] p-4">
       <div>
-        <label className="block text-sm text-[#94a3b8] mb-1">站点名称</label>
+        <label className="mb-1 block text-sm text-[var(--text-secondary)]">站点名称</label>
         <input
           type="text"
           value={formData.name}
           onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-          className="w-full px-3 py-2 bg-[#1a1a2e] border border-white/10 rounded-lg text-white text-sm focus:outline-none focus:border-[#a855f7]/50"
+          className="w-full rounded-xl px-3 py-2 text-sm"
           placeholder="如: my-api"
         />
       </div>
       <div>
-        <label className="block text-sm text-[#94a3b8] mb-1">Base URL</label>
+        <label className="mb-1 block text-sm text-[var(--text-secondary)]">Base URL</label>
         <input
           type="text"
           value={formData['base-url']}
           onChange={e => setFormData(prev => ({ ...prev, 'base-url': e.target.value }))}
-          className="w-full px-3 py-2 bg-[#1a1a2e] border border-white/10 rounded-lg text-white text-sm focus:outline-none focus:border-[#a855f7]/50"
+          className="w-full rounded-xl px-3 py-2 text-sm"
           placeholder="如: https://api.example.com/v1"
         />
       </div>
       <div>
-        <label className="block text-sm text-[#94a3b8] mb-1">API Keys</label>
+        <label className="mb-1 block text-sm text-[var(--text-secondary)]">API Keys</label>
         <div className="space-y-2">
           {formData['api-key-entries'].map((entry, index) => (
             <div key={index} className="flex gap-2">
@@ -185,13 +185,13 @@ function ConfigManager({ onClose, onUpdate }) {
                 type="text"
                 value={entry['api-key']}
                 onChange={e => updateApiKey(index, e.target.value)}
-                className="flex-1 px-3 py-2 bg-[#1a1a2e] border border-white/10 rounded-lg text-white text-sm font-mono focus:outline-none focus:border-[#a855f7]/50"
+                className="flex-1 rounded-xl px-3 py-2 font-mono text-sm"
                 placeholder="sk-..."
               />
               {formData['api-key-entries'].length > 1 && (
                 <button
                   onClick={() => removeApiKey(index)}
-                  className="px-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
+                  className="rounded-lg px-2 text-[var(--danger)] transition-colors hover:bg-[var(--danger)]/10"
                 >
                   ✕
                 </button>
@@ -200,27 +200,27 @@ function ConfigManager({ onClose, onUpdate }) {
           ))}
           <button
             onClick={addApiKey}
-            className="text-sm text-[#a855f7] hover:underline"
+            className="text-sm text-[var(--accent)] hover:underline"
           >
             + 添加 API Key
           </button>
         </div>
       </div>
-      
-      {error && <p className="text-red-400 text-sm">{error}</p>}
-      
+
+      {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
+
       <div className="flex gap-2 pt-2">
         {isEditing ? (
           <>
             <button
               onClick={() => handleUpdateSite(originalName)}
-              className="flex-1 px-4 py-2 bg-gradient-to-r from-[#a855f7] to-[#7c3aed] text-white rounded-lg font-medium hover:from-[#b866f8] hover:to-[#8b4ae6] transition-all"
+              className="xianxia-primary-button flex-1 rounded-xl px-4 py-2 text-sm font-medium"
             >
               保存修改
             </button>
             <button
               onClick={() => { setEditingSite(null); resetForm(); }}
-              className="px-4 py-2 text-[#94a3b8] hover:bg-white/10 rounded-lg transition-colors"
+              className="xianxia-ghost-button rounded-xl px-4 py-2 text-sm"
             >
               取消
             </button>
@@ -229,13 +229,13 @@ function ConfigManager({ onClose, onUpdate }) {
           <>
             <button
               onClick={handleAddSite}
-              className="flex-1 px-4 py-2 bg-gradient-to-r from-[#a855f7] to-[#7c3aed] text-white rounded-lg font-medium hover:from-[#b866f8] hover:to-[#8b4ae6] transition-all"
+              className="xianxia-primary-button flex-1 rounded-xl px-4 py-2 text-sm font-medium"
             >
               添加站点
             </button>
             <button
               onClick={() => { setShowAddForm(false); resetForm(); }}
-              className="px-4 py-2 text-[#94a3b8] hover:bg-white/10 rounded-lg transition-colors"
+              className="xianxia-ghost-button rounded-xl px-4 py-2 text-sm"
             >
               取消
             </button>
@@ -247,18 +247,18 @@ function ConfigManager({ onClose, onUpdate }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
-      
-      <div className="relative glass-card rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose}></div>
+
+      <div className="xianxia-modal relative w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
         {/* 头部 */}
-        <div className="flex items-center justify-between p-6 border-b border-white/10">
+        <div className="flex items-center justify-between p-6 border-b border-[var(--paper-border)]">
           <div>
-            <h2 className="text-xl font-bold text-white">管理站点配置</h2>
-            <p className="text-xs text-[#94a3b8] mt-1">编辑 cli-proxy config.yaml</p>
+            <h2 className="xianxia-title text-lg text-[var(--text-primary)]">管理站点配置</h2>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">编辑 cli-proxy config.yaml</p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 text-[#94a3b8] hover:text-white transition-colors"
+            className="xianxia-ghost-button flex h-8 w-8 items-center justify-center rounded-full"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -267,9 +267,9 @@ function ConfigManager({ onClose, onUpdate }) {
         </div>
 
         {/* 警告提示 */}
-        <div className="mx-6 mt-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-xl">
-          <p className="text-yellow-400 text-sm flex items-center gap-2">
-            <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+        <div className="mx-6 mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+          <p className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
+            <svg className="h-4 w-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
             </svg>
             此操作将直接修改 cli-proxy 配置文件，请谨慎操作
@@ -277,15 +277,15 @@ function ConfigManager({ onClose, onUpdate }) {
         </div>
 
         {success && (
-          <div className="mx-6 mt-4 p-3 bg-green-500/10 border border-green-500/30 rounded-xl">
-            <p className="text-green-400 text-sm">{success}</p>
+          <div className="mx-6 mt-4 rounded-xl border border-[var(--success)]/30 bg-[var(--success)]/10 p-3">
+            <p className="text-sm text-[var(--success)]">{success}</p>
           </div>
         )}
 
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           {loading ? (
-            <div className="text-center py-10">
-              <div className="inline-block w-8 h-8 border-4 border-[#1a1a2e] border-t-[#a855f7] rounded-full animate-spin"></div>
+            <div className="py-10 text-center">
+              <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-[var(--border-color)] border-t-[var(--accent)]"></div>
             </div>
           ) : (
             <>
@@ -293,7 +293,7 @@ function ConfigManager({ onClose, onUpdate }) {
               {!showAddForm && !editingSite && (
                 <button
                   onClick={() => { setShowAddForm(true); resetForm(); }}
-                  className="w-full p-4 border-2 border-dashed border-[#a855f7]/30 rounded-xl text-[#a855f7] hover:bg-[#a855f7]/10 transition-colors flex items-center justify-center gap-2"
+                  className="w-full rounded-xl border-2 border-dashed border-[var(--accent)]/30 p-4 text-[var(--accent)] transition-colors hover:bg-[var(--accent)]/10 flex items-center justify-center gap-2"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -308,29 +308,29 @@ function ConfigManager({ onClose, onUpdate }) {
               {/* 站点列表 */}
               <div className="space-y-3">
                 {sites.map(site => (
-                  <div key={site.name} className="p-4 bg-[#1a1a2e] rounded-xl">
+                  <div key={site.name} className="xianxia-card rounded-xl p-4">
                     {editingSite === site.name ? (
                       renderForm(true, site.name)
                     ) : (
                       <>
                         <div className="flex items-start justify-between">
-                          <div className="flex-1 min-w-0">
-                            <h4 className="font-medium text-white">{site.name}</h4>
-                            <p className="text-xs text-[#94a3b8] truncate mt-1">{site['base-url']}</p>
-                            <p className="text-xs text-[#94a3b8]/60 mt-1">
+                          <div className="min-w-0 flex-1">
+                            <h4 className="font-medium text-[var(--text-primary)]">{site.name}</h4>
+                            <p className="mt-1 truncate text-xs text-[var(--text-secondary)]">{site['base-url']}</p>
+                            <p className="mt-1 text-xs text-[var(--text-tertiary)]">
                               {site['api-key-entries']?.length || 0} 个 API Key · {site.models?.length || 0} 个模型
                             </p>
                           </div>
-                          <div className="flex gap-2 ml-3">
+                          <div className="ml-3 flex gap-2">
                             <button
                               onClick={() => startEditing(site)}
-                              className="px-3 py-1.5 text-sm text-[#a855f7] hover:bg-[#a855f7]/20 rounded-lg transition-colors"
+                              className="rounded-lg px-3 py-1.5 text-sm text-[var(--accent)] transition-colors hover:bg-[var(--accent)]/10"
                             >
                               编辑
                             </button>
                             <button
                               onClick={() => handleDeleteSite(site.name)}
-                              className="px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
+                              className="rounded-lg px-3 py-1.5 text-sm text-[var(--danger)] transition-colors hover:bg-[var(--danger)]/10"
                             >
                               删除
                             </button>

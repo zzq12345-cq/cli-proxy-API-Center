@@ -2101,6 +2101,361 @@ app.delete('/api/backup/:filename', (req, res) => {
   }
 });
 
+// ==================== 预算与成本统计 ====================
+const BUDGET_FILE = path.join(DATA_DIR, 'budget-config.json');
+
+function loadBudgetConfig() {
+  try {
+    if (fs.existsSync(BUDGET_FILE)) {
+      return JSON.parse(fs.readFileSync(BUDGET_FILE, 'utf-8'));
+    }
+  } catch (e) {
+    console.error('加载预算配置失败:', e);
+  }
+  return {
+    monthlyBudget: 0, // 月度预算上限（美元）
+    alertThreshold: 80, // 警告阈值（百分比）
+    enabled: false
+  };
+}
+
+function saveBudgetConfig(config) {
+  fs.writeFileSync(BUDGET_FILE, JSON.stringify(config, null, 2), 'utf-8');
+}
+
+// 计算费用（基于模型定价）
+function calculateCost(tokens, pricing) {
+  if (!pricing) return 0;
+  const inputCost = (tokens.input_tokens || 0) / 1000000 * (pricing.inputPrice || 0);
+  const outputCost = (tokens.output_tokens || 0) / 1000000 * (pricing.outputPrice || 0);
+  return inputCost + outputCost;
+}
+
+app.get('/api/budget/config', (req, res) => {
+  res.json(loadBudgetConfig());
+});
+
+app.post('/api/budget/config', (req, res) => {
+  const config = { ...loadBudgetConfig(), ...req.body };
+  saveBudgetConfig(config);
+  res.json({ success: true, config });
+});
+
+// 获取成本统计
+app.get('/api/analytics/cost', (req, res) => {
+  try {
+    const { range = '7d', instanceId = 'all' } = req.query;
+    const pricing = usageDb.getModelPricing();
+
+    // 计算日期范围
+    const now = new Date();
+    const days = range === '30d' ? 30 : range === '7d' ? 7 : 1;
+    const startDate = new Date(now);
+    startDate.setDate(startDate.getDate() - days);
+
+    // 从数据库获取记录
+    let whereClause = 'WHERE request_time >= ?';
+    const params = [startDate.toISOString()];
+
+    if (instanceId && instanceId !== 'all') {
+      whereClause += ' AND instance_id = ?';
+      params.push(instanceId);
+    }
+
+    const records = usageDb.db.prepare(`
+      SELECT
+        model,
+        instance_id,
+        instance_name,
+        input_tokens,
+        output_tokens,
+        cached_tokens,
+        request_time,
+        substr(request_time, 1, 10) as date
+      FROM usage_records
+      ${whereClause}
+      ORDER BY request_time DESC
+    `).all(...params);
+
+    // 按天统计
+    const byDay = {};
+    // 按模型统计
+    const byModel = {};
+    // 按实例统计
+    const byInstance = {};
+    // 本月费用
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    let monthlyCost = 0;
+
+    records.forEach(record => {
+      const modelPricing = pricing[record.model] || { inputPrice: 0, outputPrice: 0 };
+      const cost = calculateCost(
+        { input_tokens: record.input_tokens, output_tokens: record.output_tokens },
+        modelPricing
+      );
+
+      // 按天
+      if (record.date) {
+        if (!byDay[record.date]) {
+          byDay[record.date] = { cost: 0, requests: 0, tokens: 0 };
+        }
+        byDay[record.date].cost += cost;
+        byDay[record.date].requests += 1;
+        byDay[record.date].tokens += (record.input_tokens || 0) + (record.output_tokens || 0);
+      }
+
+      // 按模型
+      if (!byModel[record.model]) {
+        byModel[record.model] = { cost: 0, requests: 0, tokens: 0 };
+      }
+      byModel[record.model].cost += cost;
+      byModel[record.model].requests += 1;
+      byModel[record.model].tokens += (record.input_tokens || 0) + (record.output_tokens || 0);
+
+      // 按实例
+      const instKey = record.instance_name || record.instance_id;
+      if (!byInstance[instKey]) {
+        byInstance[instKey] = { cost: 0, requests: 0, tokens: 0 };
+      }
+      byInstance[instKey].cost += cost;
+      byInstance[instKey].requests += 1;
+      byInstance[instKey].tokens += (record.input_tokens || 0) + (record.output_tokens || 0);
+
+      // 本月费用
+      if (new Date(record.request_time) >= monthStart) {
+        monthlyCost += cost;
+      }
+    });
+
+    // 转换为数组格式
+    const dailyData = Object.entries(byDay)
+      .map(([date, data]) => ({ date, ...data }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    const modelData = Object.entries(byModel)
+      .map(([model, data]) => ({ model, ...data }))
+      .sort((a, b) => b.cost - a.cost)
+      .slice(0, 20);
+
+    const instanceData = Object.entries(byInstance)
+      .map(([instance, data]) => ({ instance, ...data }))
+      .sort((a, b) => b.cost - a.cost);
+
+    // 总计
+    const totalCost = Object.values(byModel).reduce((sum, m) => sum + m.cost, 0);
+    const totalTokens = Object.values(byModel).reduce((sum, m) => sum + m.tokens, 0);
+
+    const budget = loadBudgetConfig();
+
+    res.json({
+      range,
+      dailyData,
+      modelData,
+      instanceData,
+      summary: {
+        totalCost,
+        totalTokens,
+        totalRequests: records.length,
+        monthlyCost,
+        budget: budget.monthlyBudget,
+        budgetUsedPercent: budget.monthlyBudget > 0 ? (monthlyCost / budget.monthlyBudget) * 100 : 0
+      }
+    });
+  } catch (e) {
+    console.error('获取成本统计失败:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// 获取使用热力图数据
+app.get('/api/analytics/heatmap', (req, res) => {
+  try {
+    const { weeks = 1, instanceId = 'all' } = req.query;
+
+    const now = new Date();
+    const startDate = new Date(now);
+    startDate.setDate(startDate.getDate() - (weeks * 7));
+
+    let whereClause = 'WHERE request_time >= ?';
+    const params = [startDate.toISOString()];
+
+    if (instanceId && instanceId !== 'all') {
+      whereClause += ' AND instance_id = ?';
+      params.push(instanceId);
+    }
+
+    const records = usageDb.db.prepare(`
+      SELECT
+        request_time,
+        strftime('%w', request_time) as day_of_week,
+        strftime('%H', request_time) as hour
+      FROM usage_records
+      ${whereClause}
+    `).all(...params);
+
+    // 初始化热力图数据 [7天 x 24小时]
+    const heatmap = [];
+    for (let day = 0; day < 7; day++) {
+      heatmap[day] = [];
+      for (let hour = 0; hour < 24; hour++) {
+        heatmap[day][hour] = 0;
+      }
+    }
+
+    // 统计每小时的请求数
+    records.forEach(record => {
+      const day = parseInt(record.day_of_week) || 0;
+      const hour = parseInt(record.hour) || 0;
+      if (day >= 0 && day < 7 && hour >= 0 && hour < 24) {
+        heatmap[day][hour]++;
+      }
+    });
+
+    // 计算最大值用于归一化
+    let maxCount = 0;
+    heatmap.forEach(day => {
+      day.forEach(count => {
+        if (count > maxCount) maxCount = count;
+      });
+    });
+
+    // 一周数据按天分组
+    const weekData = [];
+    const dayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+    for (let day = 0; day < 7; day++) {
+      const dayData = {
+        day: dayNames[day],
+        hours: []
+      };
+      for (let hour = 0; hour < 24; hour++) {
+        dayData.hours.push({
+          hour,
+          count: heatmap[day][hour],
+          intensity: maxCount > 0 ? heatmap[day][hour] / maxCount : 0
+        });
+      }
+      weekData.push(dayData);
+    }
+
+    // 按小时汇总（用于柱状图）
+    const hourlySummary = [];
+    for (let hour = 0; hour < 24; hour++) {
+      let total = 0;
+      for (let day = 0; day < 7; day++) {
+        total += heatmap[day][hour];
+      }
+      hourlySummary.push({ hour: `${hour}:00`, count: total });
+    }
+
+    res.json({
+      heatmap: weekData,
+      hourlySummary,
+      maxCount,
+      totalRequests: records.length,
+      weeks: parseInt(weeks)
+    });
+  } catch (e) {
+    console.error('获取热力图数据失败:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// 获取 Token 消耗统计
+app.get('/api/analytics/tokens', (req, res) => {
+  try {
+    const { range = '7d', instanceId = 'all' } = req.query;
+
+    const now = new Date();
+    const days = range === '30d' ? 30 : range === '7d' ? 7 : 1;
+    const startDate = new Date(now);
+    startDate.setDate(startDate.getDate() - days);
+
+    let whereClause = 'WHERE request_time >= ?';
+    const params = [startDate.toISOString()];
+
+    if (instanceId && instanceId !== 'all') {
+      whereClause += ' AND instance_id = ?';
+      params.push(instanceId);
+    }
+
+    const result = usageDb.db.prepare(`
+      SELECT
+        SUM(input_tokens) as total_input,
+        SUM(output_tokens) as total_output,
+        SUM(cached_tokens) as total_cached,
+        SUM(reasoning_tokens) as total_reasoning,
+        COUNT(*) as total_requests
+      FROM usage_records
+      ${whereClause}
+    `).get(...params);
+
+    // 按模型分组
+    const byModel = usageDb.db.prepare(`
+      SELECT
+        model,
+        SUM(input_tokens) as input_tokens,
+        SUM(output_tokens) as output_tokens,
+        SUM(cached_tokens) as cached_tokens,
+        COUNT(*) as requests
+      FROM usage_records
+      ${whereClause}
+      GROUP BY model
+      ORDER BY (SUM(input_tokens) + SUM(output_tokens)) DESC
+      LIMIT 15
+    `).all(...params);
+
+    const totalInput = result.total_input || 0;
+    const totalOutput = result.total_output || 0;
+    const totalCached = result.total_cached || 0;
+    const totalReasoning = result.total_reasoning || 0;
+    const totalTokens = totalInput + totalOutput;
+
+    // 缓存命中率
+    const cacheHitRate = totalInput > 0 ? (totalCached / totalInput) * 100 : 0;
+
+    // Token 分布
+    const tokenDistribution = [
+      { name: '输入 Token', value: totalInput, color: '#3b82f6' },
+      { name: '输出 Token', value: totalOutput, color: '#10a37f' }
+    ];
+
+    // 如果有缓存，添加缓存分布
+    const cacheDistribution = totalCached > 0 ? [
+      { name: '缓存命中', value: totalCached, color: '#f59e0b' },
+      { name: '新请求', value: totalInput - totalCached, color: '#6b7280' }
+    ] : [];
+
+    // 按模型的 Token 分布
+    const modelTokenData = byModel.map(m => ({
+      model: m.model,
+      input: m.input_tokens || 0,
+      output: m.output_tokens || 0,
+      cached: m.cached_tokens || 0,
+      total: (m.input_tokens || 0) + (m.output_tokens || 0),
+      requests: m.requests
+    }));
+
+    res.json({
+      summary: {
+        totalInput,
+        totalOutput,
+        totalCached,
+        totalReasoning,
+        totalTokens,
+        totalRequests: result.total_requests || 0,
+        cacheHitRate
+      },
+      tokenDistribution,
+      cacheDistribution,
+      modelTokenData
+    });
+  } catch (e) {
+    console.error('获取Token统计失败:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // 开发模式：代理到 Vite 开发服务器
 if (DEV_MODE) {
   console.log('开发模式：代理前端请求到 Vite (localhost:5173)');

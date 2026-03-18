@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
 const THEME_PRESETS = {
-  default: { accent: '#0d0d0d', accentHover: '#2d2d2d', name: '默认' },
-  purple: { accent: '#a855f7', accentHover: '#9333ea', name: '紫色' },
-  blue: { accent: '#3b82f6', accentHover: '#2563eb', name: '蓝色' },
-  green: { accent: '#10a37f', accentHover: '#059669', name: '绿色' },
-  orange: { accent: '#f97316', accentHover: '#ea580c', name: '橙色' },
-  pink: { accent: '#ec4899', accentHover: '#db2777', name: '粉色' },
+  default: { accent: '#5d8f88', accentHover: '#49716b', name: '水墨' },
+  purple: { accent: '#7f7aa8', accentHover: '#68638d', name: '紫霭' },
+  blue: { accent: '#6a8fa8', accentHover: '#58788d', name: '远山' },
+  green: { accent: '#6f9781', accentHover: '#5a7a68', name: '松青' },
+  orange: { accent: '#b98a5d', accentHover: '#9c724b', name: '琥珀' },
+  pink: { accent: '#b07a88', accentHover: '#94626f', name: '绛霞' },
 }
 
 const ThemeContext = createContext(null)

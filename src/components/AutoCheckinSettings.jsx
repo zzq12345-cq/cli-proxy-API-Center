@@ -76,7 +76,7 @@ function AutoCheckinSettings({ onClose }) {
   if (loading) {
     return (
       <div className="p-6 text-center">
-        <div className="inline-block w-6 h-6 border-2 border-[var(--border-color)] border-t-[var(--accent)] rounded-full animate-spin"></div>
+        <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-[var(--border-color)] border-t-[var(--accent)]"></div>
       </div>
     )
   }
@@ -89,12 +89,12 @@ function AutoCheckinSettings({ onClose }) {
           <label className="text-sm font-medium text-[var(--text-primary)]">启用自动签到</label>
           <button
             onClick={() => setConfig(prev => ({ ...prev, enabled: !prev.enabled }))}
-            className={`relative w-11 h-6 rounded-full transition-colors ${
+            className={`relative h-6 w-11 rounded-full transition-colors ${
               config.enabled ? 'bg-[var(--success)]' : 'bg-[var(--bg-tertiary)]'
             }`}
           >
             <span
-              className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${
+              className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-transform ${
                 config.enabled ? 'left-6' : 'left-1'
               }`}
             />
@@ -106,22 +106,22 @@ function AutoCheckinSettings({ onClose }) {
             type="time"
             value={config.scheduleTime}
             onChange={e => setConfig(prev => ({ ...prev, scheduleTime: e.target.value }))}
-            className="px-3 py-1.5 border border-[var(--border-color)] rounded-lg bg-[var(--bg-primary)] text-[var(--text-primary)] text-sm"
+            className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
           />
         </div>
       </div>
 
       {/* 站点选择 */}
       <div>
-        <h4 className="text-sm font-medium text-[var(--text-secondary)] mb-3">选择签到站点</h4>
-        <div className="space-y-2 max-h-60 overflow-y-auto">
+        <h4 className="mb-3 text-sm font-medium text-[var(--text-secondary)]">选择签到站点</h4>
+        <div className="max-h-60 space-y-2 overflow-y-auto">
           {sites.map(site => (
             <div
               key={site.name}
-              className="flex items-center justify-between p-3 bg-[var(--bg-secondary)] rounded-lg"
+              className="xianxia-card flex items-center justify-between rounded-2xl p-3"
             >
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[var(--bg-tertiary)] flex items-center justify-center text-[var(--text-primary)] text-sm font-medium">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-tertiary)] text-sm font-medium text-[var(--text-primary)]">
                   {site.name.charAt(0).toUpperCase()}
                 </div>
                 <div>
@@ -131,12 +131,12 @@ function AutoCheckinSettings({ onClose }) {
               </div>
               <button
                 onClick={() => toggleSite(site.name)}
-                className={`relative w-10 h-5 rounded-full transition-colors ${
+                className={`relative h-5 w-10 rounded-full transition-colors ${
                   config.siteEnabled[site.name] ? 'bg-[var(--success)]' : 'bg-[var(--bg-tertiary)]'
                 }`}
               >
                 <span
-                  className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-transform ${
+                  className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${
                     config.siteEnabled[site.name] ? 'left-5' : 'left-0.5'
                   }`}
                 />
@@ -144,7 +144,7 @@ function AutoCheckinSettings({ onClose }) {
             </div>
           ))}
           {sites.length === 0 && (
-            <p className="text-center text-[var(--text-tertiary)] py-4">暂无签到站点</p>
+            <p className="py-4 text-center text-[var(--text-tertiary)]">暂无签到站点</p>
           )}
         </div>
       </div>
@@ -157,18 +157,18 @@ function AutoCheckinSettings({ onClose }) {
       )}
 
       {/* 操作按钮 */}
-      <div className="flex gap-3 pt-2 border-t border-[var(--border-color)]">
+      <div className="flex gap-3 border-t border-[var(--paper-border)] pt-4">
         <button
           onClick={handleTrigger}
           disabled={triggering}
-          className="flex-1 px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] border border-[var(--border-color)] rounded-lg hover:bg-[var(--bg-secondary)] transition-colors disabled:opacity-50"
+          className="flex-1 rounded-xl border border-[var(--border-color)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-secondary)] disabled:opacity-50"
         >
           {triggering ? '签到中...' : '立即签到'}
         </button>
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-[var(--accent)] rounded-lg hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
+          className="xianxia-primary-button flex-1 rounded-xl px-4 py-2.5 text-sm font-medium disabled:opacity-50"
         >
           {saving ? '保存中...' : '保存配置'}
         </button>

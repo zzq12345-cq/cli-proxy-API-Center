@@ -107,7 +107,7 @@ function BackupManager({ onClose }) {
   if (loading) {
     return (
       <div className="p-6 text-center">
-        <div className="inline-block w-6 h-6 border-2 border-[var(--border-color)] border-t-[var(--accent)] rounded-full animate-spin"></div>
+        <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-[var(--border-color)] border-t-[var(--accent)]"></div>
       </div>
     )
   }
@@ -118,31 +118,31 @@ function BackupManager({ onClose }) {
       <div className="flex items-center justify-between">
         <div>
           <h4 className="text-sm font-medium text-[var(--text-primary)]">创建备份</h4>
-          <p className="text-xs text-[var(--text-secondary)] mt-1">备份当前所有配置和数据</p>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">备份当前所有配置和数据</p>
         </div>
         <button
           onClick={handleCreateBackup}
           disabled={creating}
-          className="px-4 py-2 text-sm font-medium text-white bg-[var(--accent)] rounded-lg hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
+          className="xianxia-primary-button rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-50"
         >
           {creating ? '创建中...' : '创建备份'}
         </button>
       </div>
 
       {error && (
-        <div className="p-3 bg-[var(--danger)]/10 border border-[var(--danger)]/30 rounded-lg">
+        <div className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/10 p-3">
           <p className="text-sm text-[var(--danger)]">{error}</p>
         </div>
       )}
 
       {/* 备份列表 */}
       <div>
-        <h4 className="text-sm font-medium text-[var(--text-secondary)] mb-3">备份列表</h4>
-        <div className="space-y-2 max-h-80 overflow-y-auto">
+        <h4 className="mb-3 text-sm font-medium text-[var(--text-secondary)]">备份列表</h4>
+        <div className="max-h-80 space-y-2 overflow-y-auto">
           {backups.map(backup => (
             <div
               key={backup.filename}
-              className="flex items-center justify-between p-3 bg-[var(--bg-secondary)] rounded-lg"
+              className="xianxia-card flex items-center justify-between rounded-2xl p-3"
             >
               <div>
                 <p className="text-sm font-medium text-[var(--text-primary)]">{backup.filename}</p>
@@ -153,23 +153,23 @@ function BackupManager({ onClose }) {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleDownload(backup.filename)}
-                  className="p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] rounded-lg transition-colors"
+                  className="rounded-lg p-2 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-tertiary)]"
                   title="下载"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                   </svg>
                 </button>
                 <button
                   onClick={() => handleRestore(backup.filename)}
                   disabled={restoring === backup.filename}
-                  className="p-2 text-[var(--success)] hover:bg-[var(--success)]/10 rounded-lg transition-colors disabled:opacity-50"
+                  className="rounded-lg p-2 text-[var(--success)] transition-colors hover:bg-[var(--success)]/10 disabled:opacity-50"
                   title="恢复"
                 >
                   {restoring === backup.filename ? (
-                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
                   ) : (
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
                   )}
@@ -177,13 +177,13 @@ function BackupManager({ onClose }) {
                 <button
                   onClick={() => handleDelete(backup.filename)}
                   disabled={deleting === backup.filename}
-                  className="p-2 text-[var(--danger)] hover:bg-[var(--danger)]/10 rounded-lg transition-colors disabled:opacity-50"
+                  className="rounded-lg p-2 text-[var(--danger)] transition-colors hover:bg-[var(--danger)]/10 disabled:opacity-50"
                   title="删除"
                 >
                   {deleting === backup.filename ? (
-                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
                   ) : (
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
                   )}
@@ -192,7 +192,7 @@ function BackupManager({ onClose }) {
             </div>
           ))}
           {backups.length === 0 && (
-            <p className="text-center text-[var(--text-tertiary)] py-8">暂无备份</p>
+            <p className="py-8 text-center text-[var(--text-tertiary)]">暂无备份</p>
           )}
         </div>
       </div>
